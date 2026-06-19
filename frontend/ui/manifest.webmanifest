@@ -1,0 +1,13 @@
+{
+  "name": "Lodestar",
+  "short_name": "Lodestar",
+  "description": "Federated documentation — ask, browse, and sight a bearing across repos.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070c1b",
+  "theme_color": "#070c1b",
+  "icons": [
+    { "src": "/icons/lodestar-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/lodestar-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

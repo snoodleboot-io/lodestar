@@ -1,0 +1,50 @@
+Issue ID,Type,Summary,Lane,Wave (earliest start),On critical path,Story Points,Phase,Sprint,Dependencies
+LDS-1,Chore,"Repo, Go module & CI scaffold",F0,0,YES,2,Phase 0,M1,
+LDS-2,Task,Storage interface + sqlite-vec backend,F0,1,,5,Phase 0,M1,LDS-1
+LDS-3,Task,Model-runtime interface + HTTP client,F0,1,,3,Phase 0,M1,LDS-1
+LDS-4,Task,Provider interface + GitHub client,F0,1,YES,5,Phase 0,M1,LDS-1
+LDS-5,Story,Connect GitHub via read-only PAT,PROV,2,,3,Phase 1,M1,LDS-4
+LDS-6,Story,Blobless sparse checkout of markdown,ING,2,YES,5,Phase 1,M1,LDS-4
+LDS-7,Task,Markdown chunker + frontmatter parser,RAG,0,,5,Phase 1,M1,
+LDS-8,Story,Secret scan + quarantine on ingest,ING,3,YES,3,Phase 1,M1,LDS-6
+LDS-9,Story,Ingestion pipeline wiring,ING,4,YES,3,Phase 1,M1,"LDS-2, LDS-3, LDS-6, LDS-7, LDS-8"
+LDS-10,Story,Dense retrieval endpoint,RAG,5,YES,3,Phase 2,M1,"LDS-2, LDS-3, LDS-9"
+LDS-11,Story,Grounded answer with citations,RAG,6,YES,5,Phase 2,M1,LDS-10
+LDS-12,Task,Eval harness v0,RAG,6,,5,Phase 2,M1,LDS-10
+LDS-13,Spike,Embedding model bake-off on our docs,RAG,7,,3,Phase 2,M2,LDS-12
+LDS-14,Spike,ACL / permission model design,SEC,0,,5,Phase 2,M2,
+LDS-15,Story,Hybrid retrieval (dense + BM25 fusion),RAG,6,,5,Phase 2,M2,LDS-10
+LDS-16,Story,Reranking pass,RAG,7,,3,Phase 2,M2,LDS-15
+LDS-17,Story,Incremental sync (diff last-indexed..HEAD),ING,5,,5,Phase 2,M2,LDS-9
+LDS-18,Story,GitHub webhook-triggered refresh,ING,6,,3,Phase 2,M2,LDS-17
+LDS-19,Story,Freshness signal on chunks & answers,ING,6,,2,Phase 2,M2,LDS-17
+LDS-20,Task,"Ask mockup sign-off (flagship, star-chart style)",UI,0,,2,Phase 3,,
+LDS-21,Story,Portal API: doc tree + render,UI,5,,3,Phase 3,,LDS-9
+LDS-22,Story,Portal frontend from approved (star-chart) mockup,UI,6,,8,Phase 3,,"LDS-46, LDS-48, LDS-21"
+LDS-23,Story,Cross-repo link resolution,UI,7,,5,Phase 3,,LDS-22
+LDS-24,Story,Ask UI — port approved star-chart mockup to React,UI,7,,8,Phase 3,,"LDS-11, LDS-46"
+LDS-25,Story,Index & sync status screen (star-chart style),UI,3,,3,Phase 3,,"LDS-46, LDS-49"
+LDS-26,Story,MCP server: search + fetch tools,MCP,7,YES,5,Phase 4,,LDS-11
+LDS-27,Story,MCP ACL enforcement,MCP,8,YES,5,Phase 4,,"LDS-14, LDS-26"
+LDS-28,Story,Usage / anti-pattern doc weighting,MCP,8,,3,Phase 4,,"LDS-7, LDS-26"
+LDS-29,Task,MCP audit logging + rate limiting,MCP,8,,3,Phase 4,,LDS-26
+LDS-30,Task,Provider conformance test suite,PROV,2,,3,Phase 5,,LDS-4
+LDS-31,Story,GitLab provider,PROV,3,,5,Phase 5,,LDS-30
+LDS-32,Story,Bitbucket provider,PROV,3,,5,Phase 5,,LDS-30
+LDS-33,Story,Gitea provider,PROV,3,,3,Phase 5,,LDS-30
+LDS-34,Story,Azure DevOps provider,PROV,3,,8,Phase 5,,LDS-30
+LDS-35,Story,GitHub App auth (short-lived tokens),PROV,3,,5,Phase 5,,LDS-5
+LDS-36,Story,OAuth device-flow connect,PROV,3,,3,Phase 5,,LDS-5
+LDS-37,Story,pgvector storage backend,INF,2,,5,Phase 6,,LDS-2
+LDS-38,Story,ACL-filtered retrieval (implementation),SEC,1,,8,Phase 6,,LDS-14
+LDS-39,Task,All-in-one Docker image,INF,0,,2,Phase 6,,
+LDS-40,Task,docker-compose (backend + pgvector + runtime),INF,3,,3,Phase 6,,"LDS-37, LDS-39"
+LDS-41,Task,Helm chart,INF,4,,5,Phase 6,,LDS-40
+LDS-42,Story,Wails desktop shell,INF,5,,8,Phase 6,,LDS-9
+LDS-43,Story,PWA: installable + offline reading,UI,7,,3,Phase 6,,LDS-22
+LDS-44,Task,Observability: query / retrieval / cost,INF,7,,5,Phase 6,,LDS-11
+LDS-45,Task,Embedding / answer caching + dedup,INF,5,,3,Phase 6,,LDS-9
+LDS-46,Task,Star-chart design system (tokens + components),UI,1,,5,Phase 3,,LDS-20
+LDS-47,Story,Sources screen — redraw in star-chart style,UI,2,,3,Phase 3,,LDS-46
+LDS-48,Story,Portal screen — redraw in star-chart style,UI,2,,3,Phase 3,,LDS-46
+LDS-49,Story,Index screen — redraw in star-chart style,UI,2,,3,Phase 3,,LDS-46

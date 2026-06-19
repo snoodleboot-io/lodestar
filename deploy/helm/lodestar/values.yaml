@@ -1,0 +1,12 @@
+image:
+  repository: ghcr.io/yourorg/lodestar
+  tag: latest
+replicas: 2
+service:
+  port: 8080
+postgres:
+  dsn: ""          # set to a pgvector-enabled Postgres (LDS-37)
+runtime:
+  url: ""          # OpenAI-compatible embeddings/chat endpoint (LDS-3)
+  model: bge-m3
+credKeySecret: lodestar-cred-key   # K8s secret holding LODESTAR_CRED_KEY

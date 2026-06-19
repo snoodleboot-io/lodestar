@@ -1,0 +1,62 @@
+version: '1.0'
+repository:
+  type: multi-language-monorepo
+  mappings: {}
+spec:
+  - folder: backend/api
+    type: backend
+    subtype: api
+    language: go
+    runtime: '1.21'
+    package_manager: go mod
+    test_framework: go test
+    linter: golangci-lint
+    linters:
+      - golangci-lint
+    formatter: gofmt
+    coverage:
+      line: 80
+      branch: 70
+      function: 90
+      statement: 85
+      mutation: 80
+      path: 60
+    go_version: '1.22'
+    go_linter:
+      - golangci-lint
+    go_formatter:
+      - gofmt
+    go_test_framework: testing (stdlib)
+  - folder: frontend/ui
+    type: frontend
+    subtype: ui
+    language: typescript
+    runtime: v6.0
+    package_manager: pnpm
+    test_framework: vitest
+    linter: eslint
+    linters:
+      - eslint
+    formatter: prettier
+    coverage:
+      line: 80
+      branch: 70
+      function: 90
+      statement: 85
+      mutation: 80
+      path: 60
+    typescript_version: v6.0
+    typescript_package_manager: pnpm
+    typescript_test_framework: vitest
+variant: verbose
+active_personas:
+  - backend_software_engineer
+  - frontend_software_engineer
+  - fullstack_software_engineer
+  - software_engineer
+  - architect
+  - qa_tester
+  - devops_engineer
+  - security_engineer
+  - product_manager
+  - technical_writer

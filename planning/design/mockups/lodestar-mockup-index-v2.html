@@ -1,0 +1,141 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Lodestar · Index</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Hanken+Grotesk:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap');
+:root{
+  --void:#070c1b; --void2:#0b1230; --panel:rgba(13,21,48,.72); --panel2:rgba(16,24,54,.55);
+  --astral:#d2dbf7; --astral-dim:#9aa6d4; --haze:#6b79ad; --haze-dim:#37436f;
+  --gold:#f5cb61; --gold-soft:#f7dd9a; --gold-dim:#9c7e36;
+  --drift:#ec7a4e; --line:rgba(124,144,206,.12); --line-key:rgba(124,144,206,.22);
+  --fd:'Fraunces',Georgia,serif; --fb:'Hanken Grotesk',system-ui,sans-serif; --fm:'Space Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--fb);color:var(--astral);min-height:100vh;
+  background:radial-gradient(120% 90% at 50% 12%, #11183a 0%, #0a1026 44%, #060a18 80%, #04070f 100%);}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;z-index:0;
+  background:radial-gradient(38% 50% at 76% 22%, rgba(95,80,160,.16), transparent 70%),
+             radial-gradient(34% 44% at 18% 78%, rgba(40,90,120,.13), transparent 70%);}
+#starfield{position:fixed;inset:0;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:2;max-width:1180px;margin:0 auto;padding:0 26px 60px}
+
+/* top bar */
+.topbar{position:relative;z-index:3;display:flex;align-items:center;gap:14px;height:62px;
+  max-width:1180px;margin:0 auto;padding:0 26px}
+.mark{display:flex;align-items:center;gap:11px}
+.sigil{width:24px;height:24px;position:relative}
+.sigil:before,.sigil:after{content:"";position:absolute;inset:0;margin:auto;background:var(--gold)}
+.sigil:before{width:2px;height:24px;box-shadow:0 0 10px 1px var(--gold)}
+.sigil:after{width:24px;height:2px;box-shadow:0 0 10px 1px var(--gold)}
+.sigil i{position:absolute;inset:0;margin:auto;width:6px;height:6px;border-radius:50%;
+  background:var(--gold-soft);box-shadow:0 0 13px 3px var(--gold);z-index:2}
+.wordmark{font-family:var(--fd);font-weight:500;font-size:20px}.wordmark em{font-style:italic;color:var(--gold-soft)}
+.nav{margin-left:18px;display:flex;gap:6px}
+.nav a{color:var(--haze);text-decoration:none;font-size:13.5px;padding:7px 12px;border-radius:8px}
+.nav a.on{color:var(--gold-soft);background:rgba(245,203,97,.08)}
+.nav a:hover{color:var(--astral)}
+.spacer{flex:1}
+.readout{font-family:var(--fm);font-size:11px;color:var(--haze);letter-spacing:.4px}
+.readout b{color:var(--astral-dim);font-weight:400}
+
+/* type */
+.eyebrow{font-family:var(--fm);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);opacity:.9}
+h1.title{font-family:var(--fd);font-weight:500;font-size:30px;line-height:1.1;margin:8px 0 4px;letter-spacing:.2px}
+.lede{color:var(--astral-dim);font-size:14.5px;max-width:64ch}
+.sect{font-family:var(--fm);font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--haze);margin:26px 0 12px}
+
+/* primitives */
+.panel{background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(150,170,230,.14);border-radius:14px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;
+  background:linear-gradient(180deg,var(--gold-soft),var(--gold));color:#2a1f06;
+  font-family:var(--fb);font-weight:600;font-size:13.5px;padding:10px 16px;border-radius:9px;
+  box-shadow:0 0 22px -8px var(--gold)}
+.btn:hover{filter:brightness(1.06)}
+.btn.ghost{background:transparent;color:var(--astral-dim);border:1px solid rgba(150,170,230,.22);box-shadow:none}
+.chip{font-family:var(--fm);font-size:10.5px;padding:3px 8px;border-radius:6px;letter-spacing:.4px}
+.chip.gold{background:rgba(245,203,97,.13);color:var(--gold-soft)}
+.chip.dim{background:rgba(120,140,200,.10);color:var(--haze)}
+.chip.drift{background:rgba(236,122,78,.14);color:var(--drift)}
+.mono{font-family:var(--fm)}
+
+/* star glyph — a doc as a star */
+.star{position:relative;display:inline-block;width:var(--s,9px);height:var(--s,9px);border-radius:50%;
+  background:var(--astral);box-shadow:0 0 calc(var(--s,9px)*1.1) calc(var(--s,9px)*.25) rgba(210,219,247,.6)}
+.star.lode{background:var(--gold-soft);box-shadow:0 0 16px 4px var(--gold)}
+.star.drift{background:var(--drift);box-shadow:0 0 11px 3px rgba(236,122,78,.7)}
+.star.dim{opacity:.4;box-shadow:none}
+.star.occ{background:#394569;box-shadow:none;opacity:.6}
+.star.occ:after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1px solid var(--drift);
+  -webkit-mask:linear-gradient(45deg,transparent 46%,#000 46%,#000 54%,transparent 54%);}
+
+@media (prefers-reduced-motion:no-preference){
+  .tw{animation:tw var(--d,4s) ease-in-out infinite alternate}
+  @keyframes tw{from{opacity:.6}to{opacity:1}}
+}
+@media (max-width:760px){ .nav{display:none} h1.title{font-size:24px} }
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:6px}
+.kpi{padding:16px}
+.kpi .n{font-family:var(--fd);font-weight:500;font-size:27px;color:var(--gold-soft)}
+.kpi .l{font-family:var(--fm);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--haze);margin-top:5px}
+.sky{padding:14px 16px;margin-top:14px}
+.health{display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid rgba(150,170,230,.08)}
+.health:last-child{border-bottom:0}
+.health .glyph{width:26px;flex:0 0 auto;text-align:center}
+.health .n{flex:1;font-family:var(--fd);font-size:15px}
+.health .commit{font-family:var(--fm);font-size:11px;color:var(--haze);width:90px}
+.bar{width:120px;height:5px;border-radius:3px;background:rgba(120,140,200,.14);overflow:hidden;flex:0 0 auto}
+.bar i{display:block;height:100%;background:var(--gold)}
+.health .when{font-family:var(--fm);font-size:11px;color:var(--haze);width:120px;text-align:right}
+.quar{padding:16px;margin-top:14px;border-color:rgba(236,122,78,.28)}
+.quar .h{font-family:var(--fd);font-size:16px;color:var(--drift);margin-bottom:8px}
+.quar .row{font-family:var(--fm);font-size:12px;color:#e6a486;padding:5px 0;display:flex;align-items:center;gap:10px}
+</style></head><body>
+<svg id="starfield" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+<div class="topbar"><div class="mark"><span class="sigil"><i></i></span><span class="wordmark">Lode<em>star</em></span></div>
+<nav class="nav"><a class="">Sources</a><a class="">Portal</a><a class="">Ask</a><a class="on">Index</a></nav><div class="spacer"></div>
+<div class="readout">FIELD OF VIEW &nbsp;<b>5 constellations · 21 stars · 2 providers</b></div></div>
+<div class="wrap">
+<div class="eyebrow">Operations</div>
+<h1 class="title">Sky health</h1>
+<p class="lede">The state of the chart at a glance. Freshness is brightness, drift is dimming, and a quarantined secret is an occluded star — flagged, never indexed.</p>
+
+<div class="kpis">
+  <div class="panel kpi"><div class="n">3,142</div><div class="l">stars charted</div></div>
+  <div class="panel kpi"><div class="n">28</div><div class="l">constellations · 2 providers</div></div>
+  <div class="panel kpi"><div class="n">96%</div><div class="l">fresh ≤ 24h</div></div>
+  <div class="panel kpi"><div class="n">2</div><div class="l">occluded (quarantined)</div></div>
+</div>
+
+<div class="sect">Constellations</div>
+<div class="panel sky">
+  <div class="health"><div class="glyph"><span class="star lode tw" style="--s:9px"></span></div><div class="n">platform-core</div><div class="commit">3a91f0c</div><div class="bar"><i style="width:100%"></i></div><div class="when">2h ago · webhook</div></div>
+  <div class="health"><div class="glyph"><span class="star tw" style="--s:7px"></span></div><div class="n">billing-service</div><div class="commit">e2c7bb1</div><div class="bar"><i style="width:92%"></i></div><div class="when">1d ago · scheduled</div></div>
+  <div class="health"><div class="glyph"><span class="star drift" style="--s:7px"></span></div><div class="n">runbooks</div><div class="commit">9f2a1d0</div><div class="bar"><i style="width:34%;background:var(--drift)"></i></div><div class="when" style="color:var(--drift)">40d behind · drift</div></div>
+</div>
+
+<div class="panel quar">
+  <div class="h">Occluded · excluded from the chart</div>
+  <div class="row"><span class="star occ" style="--s:8px"></span> billing-service /docs/legacy-setup.md — AWS access key</div>
+  <div class="row"><span class="star occ" style="--s:8px"></span> platform-core /docs/onboarding.md — bearer token in example</div>
+</div>
+</div>
+<script>
+(function(){
+  const sf=document.getElementById('starfield'); if(!sf) return;
+  const NS='http://www.w3.org/2000/svg';
+  const W=innerWidth,H=innerHeight;
+  sf.setAttribute('viewBox','0 0 '+W+' '+H);
+  let seed=20260618; const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  for(let i=0;i<150;i++){
+    const x=rnd()*W,y=rnd()*H,r=rnd()*1.3+.2,o=rnd()*.6+.2;
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',r);
+    c.setAttribute('fill','#cdd7f5');c.setAttribute('opacity',o);
+    if(!reduce && rnd()>.6){c.style.animation='tw '+(3+rnd()*4)+'s ease-in-out infinite alternate';}
+    sf.appendChild(c);
+  }
+})();
+</script></body></html>

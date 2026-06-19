@@ -1,0 +1,5 @@
+.git
+.gocache
+*.tar.gz
+planning
+README.md
