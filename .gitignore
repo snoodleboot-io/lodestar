@@ -1,0 +1,10 @@
+# prompticorn session files are local-only (see .claude/conventions/core/general.md)
+.prompticorn/sessions/
+
+# Go build output
+/out/
+*.test
+
+# Wails / frontend build output (LDS-42)
+backend/api/cmd/desktop/frontend/dist/
+node_modules/

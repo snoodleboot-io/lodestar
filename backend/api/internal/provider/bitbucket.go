@@ -60,7 +60,3 @@ func (b *Bitbucket) ListRepos(ctx context.Context, workspace string) ([]core.Rep
 	}
 	return out, nil
 }
-
-func (b *Bitbucket) FetchDocs(context.Context, core.Repo) ([]core.Document, error) {
-	return nil, errCloneNotImpl
-}

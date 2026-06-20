@@ -56,7 +56,3 @@ func (g *Gitea) ListRepos(ctx context.Context, org string) ([]core.Repo, error) 
 	}
 	return out, nil
 }
-
-func (g *Gitea) FetchDocs(context.Context, core.Repo) ([]core.Document, error) {
-	return nil, errCloneNotImpl
-}
