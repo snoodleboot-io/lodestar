@@ -1,37 +1,89 @@
 //go:build wails
 
-// STATUS: INTERMEDIATE (LDS-42). Real, import-complete Wails entrypoint; NOT
-// build-verified in the dev sandbox (needs the Wails v2 module, a C toolchain,
-// Node for the frontend build, and `wails build`).
-// To complete & verify:
-//   1) go install github.com/wailsapp/wails/v2/cmd/wails@latest
-//   2) go get github.com/wailsapp/wails/v2
-//   3) wails build   (bundles the same Go core + embedded web UI into a desktop app)
-// The desktop app reuses the identical Go core; only the shell + the OS-keychain
-// credential source (LDS-5) differ from the server build.
+// Wails desktop shell (LDS-42). Reuses the identical Go core as the server build;
+// only the shell + (follow-up) the OS-keychain credential source differ.
+//
+// Build (Ubuntu 24.04 ships webkit2gtk 4.1, so add the webkit2_41 tag):
+//   1) sudo apt install -y libgtk-3-dev libwebkit2gtk-4.1-dev build-essential pkg-config
+//   2) go install github.com/wailsapp/wails/v2/cmd/wails@latest ; go get github.com/wailsapp/wails/v2
+//   3) (cd cmd/desktop/frontend && npm install && npm run build)   # emits frontend/dist
+//   4) go build -tags "wails webkit2_41" ./cmd/desktop             # or: wails build
 
 package main
 
 import (
 	"context"
 	"embed"
+	"encoding/json"
+	"os"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+
+	"github.com/yourorg/lodestar/internal/acl"
+	"github.com/yourorg/lodestar/internal/ingest"
+	"github.com/yourorg/lodestar/internal/model"
+	"github.com/yourorg/lodestar/internal/provider"
+	"github.com/yourorg/lodestar/internal/query"
+	"github.com/yourorg/lodestar/internal/storage"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
 
-type App struct{ ctx context.Context }
+type App struct {
+	ctx   context.Context
+	rt    model.Runtime
+	store storage.Store
+}
 
-func (a *App) startup(ctx context.Context) { a.ctx = ctx }
+// startup builds the in-memory index so the desktop app answers offline. Set
+// LODESTAR_RUNTIME_URL to use a real model runtime instead of the stub.
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+	var rt model.Runtime = model.NewStub()
+	if url := os.Getenv("LODESTAR_RUNTIME_URL"); url != "" {
+		rt = model.NewHTTP(url, envOr("LODESTAR_MODEL", "bge-m3"))
+	}
+	st := storage.NewMemory()
+	p := provider.NewSample()
+	repos, _ := p.ListRepos(ctx, "acme")
+	_, _ = ingest.Ingest(ctx, p, rt, st, repos)
+	a.rt, a.store = rt, st
+}
 
-// Ask bridges the embedded web UI to the same query path the server uses.
+// AskResult is the JSON payload the embedded web UI renders.
+type AskResult struct {
+	Answer    string   `json:"answer"`
+	Grounded  bool     `json:"grounded"`
+	Citations []string `json:"citations"`
+}
+
+// Ask bridges the embedded web UI to the same grounded-query path the server
+// uses. A desktop session resolves to a local principal (LDS-5: an OS-keychain
+// credential source is the follow-up; the sample grant is used here).
 func (a *App) Ask(question string) (string, error) {
-	// wire to internal/query.Answer with a desktop-resolved Principal.
-	return "", nil
+	principal := acl.Principal{ID: "desktop", AllowRepos: []string{
+		"github:acme/platform-core", "github:acme/billing-service",
+	}}
+	ans, err := query.Answer(a.ctx, question, a.rt, a.store, principal.Filter())
+	if err != nil {
+		return "", err
+	}
+	out := AskResult{Answer: ans.Text, Grounded: ans.Grounded}
+	for _, c := range ans.Citations {
+		out.Citations = append(out.Citations, c.Cite())
+	}
+	b, err := json.Marshal(out)
+	return string(b), err
+}
+
+func envOr(k, def string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return def
 }
 
 func main() {

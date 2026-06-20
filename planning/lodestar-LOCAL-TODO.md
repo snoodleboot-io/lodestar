@@ -56,15 +56,17 @@ RUNTIME-NEEDED (code green; needs a live service to exercise), or BLOCKED.
   - PENDING (needs real endpoints): point candidates at BGE-M3 / Qwen3-Embedding /
     voyage-code-3 and pick on recall@k / nDCG.
 
-## Desktop — ⛔ BLOCKED
+## Desktop — ✅ DONE (builds)
 - **LDS-42 — Wails shell** (`backend/api/cmd/desktop/main.go`, `//go:build wails`)
-  - Hard blockers in this environment:
-    1. `libwebkit2gtk-4.0/4.1-dev` is **not installed** and needs `sudo apt`
-       (no root) — Wails v2 cannot cgo-link without it. (gtk+-3.0 is present.)
-    2. `frontend/ui/` has **no build system** (loose `.jsx` only; no `package.json`
-       / `vite.config` / `wails.json`) and the embed dir
-       `backend/api/cmd/desktop/frontend/dist` does not exist, so
-       `//go:embed all:frontend/dist` cannot compile.
-  - The wails-tagged code is correctly excluded from the green default build.
-  - To unblock: install the webkit dev lib (root), scaffold a Vite+wails frontend
-    build emitting to the embed dir, add the `wails/v2` dep, then `wails build`.
+  - Unblocked and building: `CGO_ENABLED=1 go build -tags "wails webkit2_41" ./cmd/desktop`
+    produces a ~9 MB desktop binary.
+  - Native deps installed: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev` (Ubuntu 24.04 ships
+    webkit 4.1 → the `webkit2_41` build tag is required); module dep `wails/v2` added.
+  - Frontend build system scaffolded under `cmd/desktop/frontend/` (Vite + React,
+    star-chart tokens), emitting to the `//go:embed all:frontend/dist` target via
+    `npm install && npm run build`. `dist/` and `node_modules/` are gitignored.
+  - `App.Ask` is wired to the real `query.Answer` grounded-query path with a desktop
+    Principal; the index is built at startup (offline stub, or `LODESTAR_RUNTIME_URL`).
+  - Follow-ups: replace the sample grant with an OS-keychain credential source
+    (LDS-5); port the remaining star-chart screens (portal/index) into the shell.
+    Running the GUI needs a display (headless build verifies; window launch does not).

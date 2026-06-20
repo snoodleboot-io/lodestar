@@ -1,0 +1,45 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Hanken+Grotesk:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap');
+
+/* Star-chart design system tokens (LDS-46), lifted from the approved ask-v2 mockup. */
+:root {
+  --void:#070c1b; --panel:rgba(13,21,48,.72); --astral:#d2dbf7; --astral-dim:#9aa6d4;
+  --haze:#6b79ad; --gold:#f5cb61; --gold-soft:#f7dd9a; --drift:#ec7a4e;
+  --fd:'Fraunces',Georgia,serif; --fb:'Hanken Grotesk',system-ui,sans-serif; --fm:'Space Mono',monospace;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body, #root { height:100%; }
+body {
+  font-family:var(--fb); color:var(--astral);
+  background:radial-gradient(120% 90% at 50% 8%,#11183a 0%,#0a1026 46%,#060a18 82%,#04070f 100%);
+}
+.root { max-width:760px; margin:0 auto; padding:0 26px 60px; }
+.top { display:flex; align-items:center; gap:12px; height:60px; }
+.sigil { width:22px; height:22px; position:relative; }
+.sigil:before, .sigil:after { content:""; position:absolute; inset:0; margin:auto; background:var(--gold); }
+.sigil:before { width:2px; height:22px; box-shadow:0 0 9px 1px var(--gold); }
+.sigil:after { width:22px; height:2px; box-shadow:0 0 9px 1px var(--gold); }
+.sigil i { position:absolute; inset:0; margin:auto; width:6px; height:6px; border-radius:50%;
+  background:var(--gold-soft); box-shadow:0 0 12px 3px var(--gold); }
+.wm { font-family:var(--fd); font-weight:500; font-size:19px; }
+.wm em { font-style:italic; color:var(--gold-soft); }
+.hero { text-align:center; margin:36px 0 8px; }
+.eye { font-family:var(--fm); font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--gold); opacity:.9; }
+.hero h1 { font-family:var(--fd); font-weight:500; font-size:34px; margin:10px 0 6px; }
+.sub { color:var(--astral-dim); font-size:14.5px; }
+.form { display:flex; gap:10px; margin:26px 0 8px; }
+.input { flex:1; background:rgba(8,12,28,.6); border:1px solid rgba(150,170,230,.22); border-radius:11px;
+  color:var(--astral); font-family:var(--fb); font-size:15px; padding:14px 16px; outline:none; }
+.input:focus { border-color:rgba(245,203,97,.5); }
+.btn { border:0; cursor:pointer; background:linear-gradient(180deg,var(--gold-soft),var(--gold)); color:#2a1f06;
+  font-family:var(--fb); font-weight:600; font-size:14.5px; padding:0 20px; border-radius:11px; }
+.btn:disabled { opacity:.6; cursor:default; }
+.chips { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:6px; }
+.chip { font-family:var(--fm); font-size:11px; color:var(--haze); background:rgba(120,140,200,.1);
+  padding:5px 10px; border-radius:7px; cursor:pointer; border:0; }
+.chip:hover { color:var(--gold-soft); }
+.answer { margin-top:26px; background:var(--panel); border:1px solid rgba(150,170,230,.16);
+  border-radius:14px; padding:20px 22px; }
+.answer.ungrounded { opacity:.85; }
+.atext { font-size:15.5px; line-height:1.6; }
+.cites { margin:14px 0 0 18px; font-family:var(--fm); font-size:11.5px; color:var(--astral-dim);
+  display:flex; flex-direction:column; gap:4px; }
