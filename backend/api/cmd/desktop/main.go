@@ -7,7 +7,13 @@
 //   1) sudo apt install -y libgtk-3-dev libwebkit2gtk-4.1-dev build-essential pkg-config
 //   2) go install github.com/wailsapp/wails/v2/cmd/wails@latest ; go get github.com/wailsapp/wails/v2
 //   3) (cd cmd/desktop/frontend && npm install && npm run build)   # emits frontend/dist
-//   4) go build -tags "wails webkit2_41" ./cmd/desktop             # or: wails build
+//   4) wails build -tags webkit2_41                                # preferred — adds desktop/production
+//      or raw: CGO_ENABLED=1 go build -tags "desktop production wails webkit2_41" ./cmd/desktop
+//
+// NOTE: Wails needs its own `desktop`/`production` tags to render — a build with
+// only `wails` compiles but the window never opens. Also, the GTK/WebKit app must
+// be launched from a normal (non-snap-confined) shell; running it from a snap's
+// integrated terminal injects an incompatible glibc and fails with a symbol error.
 
 package main
 
@@ -15,6 +21,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"log"
 	"os"
 
 	"github.com/wailsapp/wails/v2"
@@ -88,12 +95,14 @@ func envOr(k, def string) string {
 
 func main() {
 	app := &App{}
-	_ = wails.Run(&options.App{
+	if err := wails.Run(&options.App{
 		Title:       "Lodestar",
 		Width:       1100,
 		Height:      760,
 		AssetServer: &assetserver.Options{Assets: assets},
 		OnStartup:   app.startup,
 		Bind:        []any{app},
-	})
+	}); err != nil {
+		log.Fatalf("wails: %v", err)
+	}
 }
