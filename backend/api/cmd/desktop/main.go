@@ -28,6 +28,8 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
+	"time"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -35,6 +37,7 @@ import (
 
 	"github.com/yourorg/lodestar/internal/acl"
 	"github.com/yourorg/lodestar/internal/core"
+	"github.com/yourorg/lodestar/internal/freshness"
 	"github.com/yourorg/lodestar/internal/ingest"
 	"github.com/yourorg/lodestar/internal/model"
 	"github.com/yourorg/lodestar/internal/portal"
@@ -188,6 +191,99 @@ func (a *App) Status() (string, error) {
 		out.Quarantined = append(out.Quarantined, quarantine{Repo: q.Repo, Path: q.Path, Rule: q.Rule})
 	}
 	return marshal(out)
+}
+
+// Chart powers the star-chart view (LDS-22/46): each repo is a constellation, each
+// doc a star. Brightness encodes freshness (LDS-19); a doc the secret scan held
+// back (LDS-8) is an occluded star — present on the chart but never indexed.
+func (a *App) Chart() (string, error) {
+	ls, ok := a.store.(portalStore)
+	if !ok {
+		return "", fmt.Errorf("store has no listing capability")
+	}
+	now := time.Now()
+	f := desktopPrincipal().Filter()
+	repos, err := ls.Repos(a.ctx, f)
+	if err != nil {
+		return "", err
+	}
+
+	type star struct {
+		Path        string `json:"path"`
+		Freshness   string `json:"freshness,omitempty"` // fresh|aging|stale ("" when occluded)
+		Quarantined bool   `json:"quarantined"`
+		Rule        string `json:"rule,omitempty"`
+	}
+	type constellation struct {
+		Slug       string `json:"slug"`
+		Name       string `json:"name"`
+		Provider   string `json:"provider"`
+		Visibility string `json:"visibility"`
+		Stars      []star `json:"stars"`
+	}
+
+	var order []string
+	byslug := map[string]*constellation{}
+	get := func(slug, provider, name, vis string) *constellation {
+		c := byslug[slug]
+		if c == nil {
+			c = &constellation{Slug: slug, Name: name, Provider: provider, Visibility: vis}
+			byslug[slug] = c
+			order = append(order, slug)
+		}
+		return c
+	}
+
+	providers := map[string]bool{}
+	for _, r := range repos {
+		c := get(r.Slug, r.Provider, r.Name, string(r.Visibility))
+		providers[r.Provider] = true
+		paths, _ := ls.DocPaths(a.ctx, r.Slug, f)
+		for _, p := range paths {
+			chunks, _ := ls.Doc(a.ctx, r.Slug, p, f)
+			var mod time.Time
+			for _, ch := range chunks {
+				if ch.ModifiedAt.After(mod) {
+					mod = ch.ModifiedAt
+				}
+			}
+			c.Stars = append(c.Stars, star{Path: p, Freshness: string(freshness.Classify(mod, now))})
+		}
+	}
+	// Occluded stars: docs the secret scan quarantined never reach the index, so
+	// surface them from the ingest report against their (otherwise empty) repo.
+	for _, q := range a.report.Quarantined {
+		prov, name := parseSlug(q.Repo)
+		c := get(q.Repo, prov, name, "")
+		providers[prov] = true
+		c.Stars = append(c.Stars, star{Path: q.Path, Quarantined: true, Rule: q.Rule})
+	}
+
+	stars := 0
+	cons := make([]constellation, 0, len(order))
+	for _, s := range order {
+		cons = append(cons, *byslug[s])
+		stars += len(byslug[s].Stars)
+	}
+	out := struct {
+		Constellations []constellation `json:"constellations"`
+		Providers      int             `json:"providers"`
+		Stars          int             `json:"stars"`
+	}{Constellations: cons, Providers: len(providers), Stars: stars}
+	return marshal(out)
+}
+
+// parseSlug splits a repo slug ("github:acme/ops-notes") into provider and name.
+func parseSlug(slug string) (provider, name string) {
+	provider = "github"
+	s := slug
+	if i := strings.IndexByte(s, ':'); i >= 0 {
+		provider, s = s[:i], s[i+1:]
+	}
+	if i := strings.IndexByte(s, '/'); i >= 0 {
+		return provider, s[i+1:]
+	}
+	return provider, s
 }
 
 func marshal(v any) (string, error) {

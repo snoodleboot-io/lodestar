@@ -17,4 +17,5 @@ export const api = {
   catalog: () => call('Catalog'),
   doc: (repo, path) => call('Doc', repo, path),
   status: () => call('Status'),
+  chart: () => call('Chart'),
 }

@@ -38,13 +38,20 @@ var leaky = core.Document{
 	Content:    "# Legacy setup\n\nUse the bootstrap key below.\n\n    AWS_KEY = \"AKIAIOSFODNN7EXAMPLE\"\n",
 }
 
-var t0 = time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+// Fixture timestamps span the freshness bands so the star-chart's brightness
+// encoding is exercised (fresh = bright, stale = dim), relative to now so it holds
+// whenever the demo runs. The leaked doc is quarantined regardless of age.
+var (
+	t0     = time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+	tFresh = time.Now().AddDate(0, 0, -2)  // <= 7d -> fresh
+	tStale = time.Now().AddDate(0, 0, -75) // > 30d -> stale
+)
 
 var platformCore = core.Document{
 	Repo:       core.Repo{Provider: core.GitHub, Owner: "acme", Name: "platform-core", Visibility: core.Internal, DefaultBranch: "main"},
 	Path:       "docs/architecture/tokens.md",
 	Commit:     "3a91f0c9",
-	ModifiedAt: t0,
+	ModifiedAt: tFresh,
 	Content: "---\ntitle: Token rotation\ntags: [auth, security]\n---\n" +
 		"# Token rotation\n\n" +
 		"Service tokens are minted by the auth-broker and rotate automatically on a rolling 24-hour window. " +
@@ -58,7 +65,7 @@ var billing = core.Document{
 	Repo:       core.Repo{Provider: core.GitHub, Owner: "acme", Name: "billing-service", Visibility: core.Private, DefaultBranch: "main"},
 	Path:       "docs/USAGE.md",
 	Commit:     "e2c7bb1a",
-	ModifiedAt: t0,
+	ModifiedAt: tStale,
 	Content: "# Billing client usage\n\n" +
 		"The billing service consumes the auth-broker through its generated client. " +
 		"It calls broker.Token(ctx) on each outbound request and lets the client cache and refresh the token transparently.\n",

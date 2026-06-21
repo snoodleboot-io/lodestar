@@ -71,12 +71,18 @@ RUNTIME-NEEDED (code green; needs a live service to exercise), or BLOCKED.
   - Frontend build system scaffolded under `cmd/desktop/frontend/` (Vite + React,
     star-chart tokens), emitting to the `//go:embed all:frontend/dist` target via
     `npm install && npm run build`. `dist/` and `node_modules/` are gitignored.
-  - Four screens behind a tab nav, all wired to the Go core via bound `App` methods:
-    Ask (`query.Answer`), Portal (doc tree + rendered doc via `Catalog`/`Doc`, with
-    LDS-23 cross-repo link resolution), Sources (repos per provider via `Catalog`),
-    Index (corpus counts + secret-scan quarantine via `Status`). All ACL-scoped to
-    the desktop Principal; the index is built at startup (offline stub, or
-    `LODESTAR_RUNTIME_URL`). New store capability `Memory.DocPaths` backs the tree.
+  - Five screens behind a tab nav, all wired to the Go core via bound `App` methods:
+    Star Chart (landing), Ask (`query.Answer`), Portal (doc tree + rendered doc via
+    `Catalog`/`Doc`, with LDS-23 cross-repo link resolution), Sources (repos per
+    provider via `Catalog`), Index (corpus counts + secret-scan quarantine via
+    `Status`). All ACL-scoped to the desktop Principal; the index is built at startup
+    (offline stub, or `LODESTAR_RUNTIME_URL`). `Memory.DocPaths` backs the tree.
+  - Star Chart (the signature view, LDS-46): an interactive SVG constellation map —
+    repos are constellations, docs are stars, brightness encodes freshness (LDS-19),
+    a secret-scan-quarantined doc is an occluded star (LDS-8). Click a star to open
+    the doc; click an occluded one to see why it was held back. Backed by the `Chart`
+    bound method; sample fixture timestamps now span the freshness bands so the
+    encoding is visible.
   - Follow-ups: replace the sample grant with an OS-keychain credential source
     (LDS-5); render markdown in the Portal doc pane (currently monospace preformatted).
     Running the GUI needs a display (headless build verifies; window launch does not).
