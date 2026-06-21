@@ -71,8 +71,12 @@ RUNTIME-NEEDED (code green; needs a live service to exercise), or BLOCKED.
   - Frontend build system scaffolded under `cmd/desktop/frontend/` (Vite + React,
     star-chart tokens), emitting to the `//go:embed all:frontend/dist` target via
     `npm install && npm run build`. `dist/` and `node_modules/` are gitignored.
-  - `App.Ask` is wired to the real `query.Answer` grounded-query path with a desktop
-    Principal; the index is built at startup (offline stub, or `LODESTAR_RUNTIME_URL`).
+  - Four screens behind a tab nav, all wired to the Go core via bound `App` methods:
+    Ask (`query.Answer`), Portal (doc tree + rendered doc via `Catalog`/`Doc`, with
+    LDS-23 cross-repo link resolution), Sources (repos per provider via `Catalog`),
+    Index (corpus counts + secret-scan quarantine via `Status`). All ACL-scoped to
+    the desktop Principal; the index is built at startup (offline stub, or
+    `LODESTAR_RUNTIME_URL`). New store capability `Memory.DocPaths` backs the tree.
   - Follow-ups: replace the sample grant with an OS-keychain credential source
-    (LDS-5); port the remaining star-chart screens (portal/index) into the shell.
+    (LDS-5); render markdown in the Portal doc pane (currently monospace preformatted).
     Running the GUI needs a display (headless build verifies; window launch does not).

@@ -12,8 +12,19 @@ body {
   font-family:var(--fb); color:var(--astral);
   background:radial-gradient(120% 90% at 50% 8%,#11183a 0%,#0a1026 46%,#060a18 82%,#04070f 100%);
 }
-.root { max-width:760px; margin:0 auto; padding:0 26px 60px; }
+.root { max-width:1000px; margin:0 auto; padding:0 26px 60px; }
 .top { display:flex; align-items:center; gap:12px; height:60px; }
+.nav { display:flex; gap:4px; margin-left:auto; }
+.navtab { border:0; background:transparent; cursor:pointer; color:var(--astral-dim);
+  font-family:var(--fb); font-size:13.5px; font-weight:500; padding:7px 13px; border-radius:9px; }
+.navtab:hover { color:var(--astral); }
+.navtab.on { color:var(--gold-soft); background:rgba(245,203,97,.1); }
+.screen { padding-top:8px; }
+.screen-h { font-family:var(--fd); font-weight:500; font-size:24px; margin-top:18px; }
+.screen-sub { color:var(--astral-dim); font-size:13.5px; margin:4px 0 18px; }
+.muted { color:var(--haze); font-size:13.5px; padding:18px 2px; }
+.err { color:var(--drift); font-family:var(--fm); font-size:12.5px; padding:18px 2px; white-space:pre-wrap; }
+.ask { max-width:720px; margin:0 auto; }
 .sigil { width:22px; height:22px; position:relative; }
 .sigil:before, .sigil:after { content:""; position:absolute; inset:0; margin:auto; background:var(--gold); }
 .sigil:before { width:2px; height:22px; box-shadow:0 0 9px 1px var(--gold); }
@@ -43,3 +54,54 @@ body {
 .atext { font-size:15.5px; line-height:1.6; }
 .cites { margin:14px 0 0 18px; font-family:var(--fm); font-size:11.5px; color:var(--astral-dim);
   display:flex; flex-direction:column; gap:4px; }
+
+/* Portal — two-pane: doc tree + rendered doc (LDS-22). */
+.portal { display:grid; grid-template-columns:260px 1fr; gap:18px; margin-top:18px; align-items:start; }
+.tree { background:rgba(8,12,28,.45); border:1px solid rgba(150,170,230,.14); border-radius:12px; padding:10px; }
+.treerepo + .treerepo { margin-top:12px; }
+.treerepo-h { font-family:var(--fm); font-size:11px; text-transform:uppercase; letter-spacing:1px;
+  color:var(--gold); padding:4px 6px; display:flex; align-items:center; gap:6px; }
+.vis { font-family:var(--fb); font-size:10px; letter-spacing:0; text-transform:none; color:var(--haze);
+  border:1px solid rgba(150,170,230,.2); border-radius:5px; padding:1px 5px; }
+.treedoc { display:block; width:100%; text-align:left; border:0; background:transparent; cursor:pointer;
+  color:var(--astral-dim); font-family:var(--fb); font-size:12.5px; padding:6px 8px; border-radius:7px; }
+.treedoc:hover { color:var(--astral); background:rgba(120,140,200,.08); }
+.treedoc.on { color:var(--gold-soft); background:rgba(245,203,97,.1); }
+.docpane { background:var(--panel); border:1px solid rgba(150,170,230,.16); border-radius:14px;
+  padding:20px 22px; min-height:320px; }
+.docpath { font-family:var(--fm); font-size:11px; color:var(--haze); margin-bottom:12px; }
+.docsection + .docsection { margin-top:18px; padding-top:14px; border-top:1px solid rgba(150,170,230,.1); }
+.breadcrumb { font-family:var(--fm); font-size:11px; color:var(--gold); margin-bottom:6px; }
+.docbody { font-family:var(--fm); font-size:12.5px; line-height:1.65; color:var(--astral);
+  white-space:pre-wrap; word-break:break-word; }
+
+/* Sources — repos grouped by provider (LDS-47). */
+.provgroup { margin-top:16px; }
+.provname { font-family:var(--fm); font-size:11px; text-transform:uppercase; letter-spacing:1.5px;
+  color:var(--gold); display:flex; align-items:center; gap:8px; }
+.provcount { font-family:var(--fb); font-size:10px; letter-spacing:0; color:var(--haze);
+  background:rgba(120,140,200,.12); border-radius:6px; padding:1px 6px; }
+.repogrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; margin-top:10px; }
+.repocard { background:rgba(8,12,28,.45); border:1px solid rgba(150,170,230,.14); border-radius:11px; padding:13px 15px; }
+.repocard-name { font-size:14px; font-weight:500; }
+.repocard-meta { display:flex; align-items:center; gap:8px; margin-top:9px; }
+.badge { font-family:var(--fm); font-size:10px; text-transform:uppercase; letter-spacing:.5px;
+  border-radius:5px; padding:2px 6px; }
+.badge.public { color:#8fe3bd; background:rgba(70,192,138,.14); }
+.badge.internal { color:var(--gold-soft); background:rgba(245,203,97,.12); }
+.badge.private { color:#f3a583; background:rgba(236,122,78,.14); }
+.docs { font-family:var(--fm); font-size:11px; color:var(--haze); }
+
+/* Index — corpus stats + quarantine (LDS-25). */
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:6px; }
+.stat { background:rgba(8,12,28,.45); border:1px solid rgba(150,170,230,.14); border-radius:12px;
+  padding:18px; text-align:center; }
+.statn { font-family:var(--fd); font-size:30px; color:var(--gold-soft); }
+.statl { font-family:var(--fm); font-size:11px; text-transform:uppercase; letter-spacing:1.5px; color:var(--haze); margin-top:4px; }
+.quar { margin-top:22px; background:var(--panel); border:1px solid rgba(236,122,78,.22); border-radius:12px; padding:16px 18px; }
+.quar-h { font-family:var(--fm); font-size:11px; text-transform:uppercase; letter-spacing:1.5px; color:var(--drift); margin-bottom:10px; }
+.quarrow { display:grid; grid-template-columns:1fr 1fr auto; gap:10px; font-family:var(--fm); font-size:11.5px;
+  padding:6px 0; border-top:1px solid rgba(150,170,230,.08); }
+.quarrepo { color:var(--astral-dim); }
+.quarpath { color:var(--astral); }
+.quarrule { color:var(--drift); }

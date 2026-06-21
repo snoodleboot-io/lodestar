@@ -25,6 +25,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"fmt"
 	"log"
 	"os"
 
@@ -33,8 +34,10 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 
 	"github.com/yourorg/lodestar/internal/acl"
+	"github.com/yourorg/lodestar/internal/core"
 	"github.com/yourorg/lodestar/internal/ingest"
 	"github.com/yourorg/lodestar/internal/model"
+	"github.com/yourorg/lodestar/internal/portal"
 	"github.com/yourorg/lodestar/internal/provider"
 	"github.com/yourorg/lodestar/internal/query"
 	"github.com/yourorg/lodestar/internal/storage"
@@ -43,10 +46,27 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
+// portalStore is the listing capability the portal screens need. Memory provides
+// it; it is type-asserted so the build-tagged backends needn't implement DocPaths.
+type portalStore interface {
+	Repos(ctx context.Context, f storage.Filter) ([]storage.RepoInfo, error)
+	Doc(ctx context.Context, slug, path string, f storage.Filter) ([]core.Chunk, error)
+	DocPaths(ctx context.Context, slug string, f storage.Filter) ([]string, error)
+}
+
 type App struct {
-	ctx   context.Context
-	rt    model.Runtime
-	store storage.Store
+	ctx    context.Context
+	rt     model.Runtime
+	store  storage.Store
+	report ingest.Report
+}
+
+// desktopPrincipal is the local identity for a desktop session. LDS-5 follow-up:
+// resolve real grants from an OS-keychain credential source.
+func desktopPrincipal() acl.Principal {
+	return acl.Principal{ID: "desktop", AllowRepos: []string{
+		"github:acme/platform-core", "github:acme/billing-service",
+	}}
 }
 
 // startup builds the in-memory index so the desktop app answers offline. Set
@@ -60,8 +80,8 @@ func (a *App) startup(ctx context.Context) {
 	st := storage.NewMemory()
 	p := provider.NewSample()
 	repos, _ := p.ListRepos(ctx, "acme")
-	_, _ = ingest.Ingest(ctx, p, rt, st, repos)
-	a.rt, a.store = rt, st
+	rep, _ := ingest.Ingest(ctx, p, rt, st, repos)
+	a.rt, a.store, a.report = rt, st, rep
 }
 
 // AskResult is the JSON payload the embedded web UI renders.
@@ -72,13 +92,9 @@ type AskResult struct {
 }
 
 // Ask bridges the embedded web UI to the same grounded-query path the server
-// uses. A desktop session resolves to a local principal (LDS-5: an OS-keychain
-// credential source is the follow-up; the sample grant is used here).
+// uses, ACL-scoped to the desktop principal.
 func (a *App) Ask(question string) (string, error) {
-	principal := acl.Principal{ID: "desktop", AllowRepos: []string{
-		"github:acme/platform-core", "github:acme/billing-service",
-	}}
-	ans, err := query.Answer(a.ctx, question, a.rt, a.store, principal.Filter())
+	ans, err := query.Answer(a.ctx, question, a.rt, a.store, desktopPrincipal().Filter())
 	if err != nil {
 		return "", err
 	}
@@ -86,7 +102,96 @@ func (a *App) Ask(question string) (string, error) {
 	for _, c := range ans.Citations {
 		out.Citations = append(out.Citations, c.Cite())
 	}
-	b, err := json.Marshal(out)
+	return marshal(out)
+}
+
+// Catalog returns every charted repo the desktop principal may see, each with its
+// doc paths — backs both the Sources list and the Portal tree (LDS-22/47).
+func (a *App) Catalog() (string, error) {
+	ls, ok := a.store.(portalStore)
+	if !ok {
+		return "", fmt.Errorf("store has no listing capability")
+	}
+	f := desktopPrincipal().Filter()
+	repos, err := ls.Repos(a.ctx, f)
+	if err != nil {
+		return "", err
+	}
+	type repoOut struct {
+		storage.RepoInfo
+		Paths []string `json:"paths"`
+	}
+	out := struct {
+		Repos []repoOut `json:"repos"`
+	}{}
+	for _, r := range repos {
+		paths, err := ls.DocPaths(a.ctx, r.Slug, f)
+		if err != nil {
+			return "", err
+		}
+		out.Repos = append(out.Repos, repoOut{RepoInfo: r, Paths: paths})
+	}
+	return marshal(out)
+}
+
+// Doc returns one rendered doc as ordered sections, with cross-repo links resolved
+// against the set this principal can see (LDS-22/23).
+func (a *App) Doc(repo, path string) (string, error) {
+	ls, ok := a.store.(portalStore)
+	if !ok {
+		return "", fmt.Errorf("store has no listing capability")
+	}
+	f := desktopPrincipal().Filter()
+	chunks, err := ls.Doc(a.ctx, repo, path, f)
+	if err != nil {
+		return "", err
+	}
+	repos, _ := ls.Repos(a.ctx, f)
+	known := map[string]bool{}
+	for _, r := range repos {
+		known[r.Slug] = true
+	}
+	type section struct {
+		Heading []string `json:"heading"`
+		Content string   `json:"content"`
+	}
+	out := struct {
+		Repo     string    `json:"repo"`
+		Path     string    `json:"path"`
+		Sections []section `json:"sections"`
+	}{Repo: repo, Path: path}
+	for _, c := range chunks {
+		out.Sections = append(out.Sections, section{
+			Heading: c.HeadingPath,
+			Content: portal.ResolveLinks(c.Content, repo, func(s string) bool { return known[s] }),
+		})
+	}
+	return marshal(out)
+}
+
+// Status returns the index/sync summary for the Index screen (LDS-25): corpus
+// counts and the docs quarantined by the secret scan (LDS-8).
+func (a *App) Status() (string, error) {
+	chunks, _ := a.store.Count(a.ctx)
+	type quarantine struct {
+		Repo string `json:"repo"`
+		Path string `json:"path"`
+		Rule string `json:"rule"`
+	}
+	out := struct {
+		Repos       int          `json:"repos"`
+		Docs        int          `json:"docs"`
+		Chunks      int          `json:"chunks"`
+		Quarantined []quarantine `json:"quarantined"`
+	}{Repos: a.report.Repos, Docs: a.report.Docs, Chunks: chunks}
+	for _, q := range a.report.Quarantined {
+		out.Quarantined = append(out.Quarantined, quarantine{Repo: q.Repo, Path: q.Path, Rule: q.Rule})
+	}
+	return marshal(out)
+}
+
+func marshal(v any) (string, error) {
+	b, err := json.Marshal(v)
 	return string(b), err
 }
 

@@ -1,78 +1,40 @@
 import React, { useState } from 'react'
+import Ask from './screens/Ask.jsx'
+import Portal from './screens/Portal.jsx'
+import Sources from './screens/Sources.jsx'
+import IndexStatus from './screens/Index.jsx'
 
-const SAMPLES = [
-  'how do we rotate service tokens',
-  'what does the billing client do',
-  'force an early token rotation',
+const TABS = [
+  ['ask', 'Ask', Ask],
+  ['portal', 'Portal', Portal],
+  ['sources', 'Sources', Sources],
+  ['index', 'Index', IndexStatus],
 ]
 
-// ask calls the Wails-bound Go method (window.go.main.App.Ask) in the desktop
-// shell, and degrades to a clear message in a plain browser (vite dev) where the
-// bridge is absent.
-async function ask(question) {
-  const bridge = window?.go?.main?.App?.Ask
-  if (!bridge) {
-    return { answer: 'Desktop bridge unavailable (running outside Wails).', grounded: false, citations: [] }
-  }
-  return JSON.parse(await bridge(question))
-}
-
 export default function App() {
-  const [q, setQ] = useState('')
-  const [res, setRes] = useState(null)
-  const [busy, setBusy] = useState(false)
-
-  async function onAsk(question) {
-    const text = (question ?? q).trim()
-    if (!text) return
-    setQ(text)
-    setBusy(true)
-    try {
-      setRes(await ask(text))
-    } finally {
-      setBusy(false)
-    }
-  }
-
+  const [tab, setTab] = useState('ask')
+  const Active = TABS.find(([id]) => id === tab)[2]
   return (
     <div className="root">
       <header className="top">
         <span className="sigil" aria-hidden><i /></span>
         <span className="wm">Lode<em>star</em></span>
+        <nav className="nav">
+          {TABS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`navtab ${tab === id ? 'on' : ''}`}
+              onClick={() => setTab(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
       </header>
-
-      <section className="hero">
-        <div className="eye">Sight a bearing</div>
-        <h1>Ask the federated docs</h1>
-        <p className="sub">Grounded answers with provenance — across every connected source.</p>
-      </section>
-
-      <form className="form" onSubmit={(e) => { e.preventDefault(); onAsk() }}>
-        <input
-          className="input"
-          value={q}
-          placeholder="Ask a question…"
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <button className="btn" disabled={busy}>{busy ? '…' : 'Ask'}</button>
-      </form>
-
-      <div className="chips">
-        {SAMPLES.map((s) => (
-          <button key={s} type="button" className="chip" onClick={() => onAsk(s)}>{s}</button>
-        ))}
-      </div>
-
-      {res && (
-        <article className={`answer ${res.grounded ? '' : 'ungrounded'}`}>
-          <p className="atext">{res.answer}</p>
-          {res.citations?.length > 0 && (
-            <ol className="cites">
-              {res.citations.map((c, i) => <li key={i}>{c}</li>)}
-            </ol>
-          )}
-        </article>
-      )}
+      <main className="screen">
+        <Active />
+      </main>
     </div>
   )
 }

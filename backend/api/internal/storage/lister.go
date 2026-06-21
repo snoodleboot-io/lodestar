@@ -62,3 +62,22 @@ func (m *Memory) Doc(_ context.Context, slug, path string, f Filter) ([]core.Chu
 	}
 	return out, nil
 }
+
+// DocPaths returns the distinct doc paths in a repo, ACL-filtered and sorted —
+// backs the portal doc tree (LDS-22). Not part of the Lister contract so the
+// build-tagged backends needn't implement it; the desktop shell type-asserts it.
+func (m *Memory) DocPaths(_ context.Context, slug string, f Filter) ([]string, error) {
+	seen := map[string]bool{}
+	var out []string
+	for _, c := range m.chunks {
+		if !f.allowVis(c.Visibility) || !f.allowRepo(c.Repo.Slug()) {
+			continue
+		}
+		if c.Repo.Slug() == slug && !seen[c.Path] {
+			seen[c.Path] = true
+			out = append(out, c.Path)
+		}
+	}
+	sort.Strings(out)
+	return out, nil
+}
