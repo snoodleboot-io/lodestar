@@ -4,6 +4,7 @@
 # Go build output
 /out/
 *.test
+backend/api/lodestar-desktop
 
 # Wails / frontend build output (LDS-42)
 backend/api/cmd/desktop/frontend/dist/

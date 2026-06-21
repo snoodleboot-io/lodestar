@@ -3,17 +3,21 @@
 // Wails desktop shell (LDS-42). Reuses the identical Go core as the server build;
 // only the shell + (follow-up) the OS-keychain credential source differ.
 //
-// Build (Ubuntu 24.04 ships webkit2gtk 4.1, so add the webkit2_41 tag):
+// Build (Ubuntu 24.04 ships webkit2gtk 4.1, so add the webkit2_41 tag) — use
+// `make desktop` from the repo root, or by hand:
 //   1) sudo apt install -y libgtk-3-dev libwebkit2gtk-4.1-dev build-essential pkg-config
-//   2) go install github.com/wailsapp/wails/v2/cmd/wails@latest ; go get github.com/wailsapp/wails/v2
+//   2) go get github.com/wailsapp/wails/v2
 //   3) (cd cmd/desktop/frontend && npm install && npm run build)   # emits frontend/dist
-//   4) wails build -tags webkit2_41                                # preferred — adds desktop/production
-//      or raw: CGO_ENABLED=1 go build -tags "desktop production wails webkit2_41" ./cmd/desktop
+//   4) CGO_ENABLED=1 go build -tags "desktop production wails webkit2_41" ./cmd/desktop
 //
-// NOTE: Wails needs its own `desktop`/`production` tags to render — a build with
-// only `wails` compiles but the window never opens. Also, the GTK/WebKit app must
-// be launched from a normal (non-snap-confined) shell; running it from a snap's
-// integrated terminal injects an incompatible glibc and fails with a symbol error.
+// We build with raw `go build`, not the `wails` CLI: `wails build` needs a
+// wails.json and a project-root main package, which this monorepo (main under
+// cmd/desktop) doesn't have. The `desktop`/`production` tags are what make Wails
+// render — a build with only `wails` compiles but the window never opens.
+//
+// NOTE: launch the binary from a normal (non-snap-confined) shell. Running it from
+// a snap's integrated terminal (e.g. the VS Code snap) injects an incompatible
+// glibc and the GTK app dies with a GLIBC_PRIVATE symbol-lookup error.
 
 package main
 

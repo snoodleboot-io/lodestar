@@ -58,12 +58,14 @@ RUNTIME-NEEDED (code green; needs a live service to exercise), or BLOCKED.
 
 ## Desktop — ✅ DONE (builds)
 - **LDS-42 — Wails shell** (`backend/api/cmd/desktop/main.go`, `//go:build wails`)
-  - Unblocked and building: `wails build -tags webkit2_41` (preferred), or raw
-    `CGO_ENABLED=1 go build -tags "desktop production wails webkit2_41" ./cmd/desktop`
-    produces a ~9 MB desktop binary. NOTE: the `desktop`/`production` tags are
-    required for Wails to render — building with only `wails` compiles but no window
-    opens. Launch from a normal (non-snap) terminal; a snap-confined shell (e.g. the
-    VS Code snap) injects an incompatible glibc and the GTK app fails on startup.
+  - Unblocked and building via `make desktop` (or raw
+    `CGO_ENABLED=1 go build -tags "desktop production wails webkit2_41" ./cmd/desktop`),
+    producing a ~9 MB desktop binary. Build with raw `go build`, not the `wails`
+    CLI — `wails build` needs a wails.json + project-root main, which this monorepo
+    layout (main under cmd/desktop) doesn't have. The `desktop`/`production` tags
+    are required for Wails to render — building with only `wails` compiles but no
+    window opens. Launch from a normal (non-snap) terminal; a snap-confined shell
+    (e.g. the VS Code snap) injects an incompatible glibc and the GTK app fails.
   - Native deps installed: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev` (Ubuntu 24.04 ships
     webkit 4.1 → the `webkit2_41` build tag is required); module dep `wails/v2` added.
   - Frontend build system scaffolded under `cmd/desktop/frontend/` (Vite + React,

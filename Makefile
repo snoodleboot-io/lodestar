@@ -22,3 +22,13 @@ docker-run:   ; docker run --rm -p 8080:8080 lodestar:dev
 compose: ; docker compose up --build
 
 mcp: ; $(GO) -C $(API) run ./cmd/lodestar mcp
+
+.PHONY: desktop
+# Wails desktop shell (LDS-42). Prereqs: libgtk-3-dev + libwebkit2gtk-4.1-dev,
+# Node, and the wails/v2 module. The `desktop`/`production` tags are required for
+# Wails to render; webkit2_41 matches Ubuntu 24.04's webkit. Launch the resulting
+# binary from a normal (non-snap-confined) terminal.
+desktop:
+	cd $(API)/cmd/desktop/frontend && npm install && npm run build
+	cd $(API) && CGO_ENABLED=1 $(GO) build -trimpath -ldflags="-s -w" -tags "desktop production wails webkit2_41" -o lodestar-desktop ./cmd/desktop
+	@echo "built $(API)/lodestar-desktop — run it from a normal (non-snap) terminal"
