@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../bridge.js'
+import Markdown from '../md.jsx'
 
 export default function Portal() {
   const [repos, setRepos] = useState([])
@@ -59,7 +60,7 @@ export default function Portal() {
         {doc && doc.sections.map((s, i) => (
           <div key={i} className="docsection">
             {s.heading?.length > 0 && <div className="breadcrumb">{s.heading.join(' › ')}</div>}
-            <pre className="docbody">{s.content}</pre>
+            <Markdown text={s.content} />
           </div>
         ))}
       </article>

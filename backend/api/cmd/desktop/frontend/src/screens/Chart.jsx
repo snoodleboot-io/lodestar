@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { api } from '../bridge.js'
+import Markdown from '../md.jsx'
 
 // Deterministic hash + RNG so star positions are stable across renders.
 function hash(str) {
@@ -155,7 +156,7 @@ export default function Chart() {
           {open.doc && open.doc.sections.map((s, i) => (
             <div key={i} className="docsection">
               {s.heading?.length > 0 && <div className="breadcrumb">{s.heading.join(' › ')}</div>}
-              <pre className="docbody">{s.content}</pre>
+              <Markdown text={s.content} />
             </div>
           ))}
         </aside>

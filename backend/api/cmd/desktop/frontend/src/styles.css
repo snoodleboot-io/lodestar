@@ -135,3 +135,18 @@ body {
   color:var(--astral-dim); font-size:22px; line-height:1; }
 .starpanel-x:hover { color:var(--gold-soft); }
 .occnote { color:var(--drift); font-size:13px; line-height:1.55; margin-top:10px; }
+
+/* Rendered markdown in doc panes (md.jsx). */
+.md { font-size:14px; line-height:1.62; color:var(--astral); }
+.md-h { font-family:var(--fd); font-weight:500; color:var(--astral); margin:16px 0 8px; }
+h3.md-h { font-size:20px; } h4.md-h { font-size:16px; } h5.md-h, h6.md-h { font-size:14px; color:var(--gold-soft); }
+.md-p { margin:9px 0; }
+.md-ul { margin:9px 0 9px 20px; }
+.md-ul li { margin:3px 0; }
+.md-code { font-family:var(--fm); font-size:12.5px; background:rgba(120,140,200,.12);
+  border-radius:5px; padding:1px 5px; color:var(--gold-soft); }
+.md-pre { font-family:var(--fm); font-size:12.5px; line-height:1.55; background:rgba(6,10,24,.7);
+  border:1px solid rgba(150,170,230,.14); border-radius:9px; padding:12px 14px; margin:10px 0;
+  overflow-x:auto; color:var(--astral); }
+.md-pre code { color:var(--astral); }
+.md-link { color:var(--gold-soft); border-bottom:1px dotted rgba(247,221,154,.5); cursor:help; }
