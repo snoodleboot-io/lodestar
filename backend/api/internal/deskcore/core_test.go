@@ -1,0 +1,134 @@
+package deskcore
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+// TestExerciseEveryScreen drives the exact methods the five desktop screens call
+// (Ask, Catalog, Doc, Status, Chart) against a real ingested index, asserts the
+// substantive facts, and logs the JSON each screen renders — run with `-v` to see
+// the app exercised end to end without a display.
+func TestExerciseEveryScreen(t *testing.T) {
+	c := New(context.Background())
+
+	// --- Ask: grounded answer with citations ---
+	askJSON, err := c.Ask("how do we rotate service tokens")
+	if err != nil {
+		t.Fatalf("Ask: %v", err)
+	}
+	t.Logf("Ask     -> %s", askJSON)
+	var ask AskResult
+	mustJSON(t, askJSON, &ask)
+	if !ask.Grounded || len(ask.Citations) == 0 {
+		t.Errorf("Ask should be grounded with citations, got %+v", ask)
+	}
+
+	// --- Catalog: repos + doc paths (Sources list / Portal tree) ---
+	catJSON, err := c.Catalog()
+	if err != nil {
+		t.Fatalf("Catalog: %v", err)
+	}
+	t.Logf("Catalog -> %s", catJSON)
+	var cat struct {
+		Repos []struct {
+			Slug  string   `json:"slug"`
+			Name  string   `json:"name"`
+			Docs  int      `json:"docs"`
+			Paths []string `json:"paths"`
+		} `json:"repos"`
+	}
+	mustJSON(t, catJSON, &cat)
+	if len(cat.Repos) != 2 {
+		t.Fatalf("Catalog repos = %d, want 2", len(cat.Repos))
+	}
+	var firstSlug, firstPath string
+	for _, r := range cat.Repos {
+		if len(r.Paths) == 0 {
+			t.Errorf("repo %s has no doc paths", r.Slug)
+		}
+		if firstPath == "" && len(r.Paths) > 0 {
+			firstSlug, firstPath = r.Slug, r.Paths[0]
+		}
+	}
+
+	// --- Doc: rendered sections for a real doc ---
+	docJSON, err := c.Doc(firstSlug, firstPath)
+	if err != nil {
+		t.Fatalf("Doc: %v", err)
+	}
+	t.Logf("Doc     -> %s", docJSON)
+	var doc struct {
+		Sections []struct{ Content string } `json:"sections"`
+	}
+	mustJSON(t, docJSON, &doc)
+	if len(doc.Sections) == 0 || doc.Sections[0].Content == "" {
+		t.Errorf("Doc(%s,%s) returned no content", firstSlug, firstPath)
+	}
+
+	// --- Status: corpus counts + quarantine (Index screen) ---
+	statJSON, err := c.Status()
+	if err != nil {
+		t.Fatalf("Status: %v", err)
+	}
+	t.Logf("Status  -> %s", statJSON)
+	var stat struct {
+		Repos       int `json:"repos"`
+		Chunks      int `json:"chunks"`
+		Quarantined []struct {
+			Repo, Rule string
+		} `json:"quarantined"`
+	}
+	mustJSON(t, statJSON, &stat)
+	if stat.Chunks == 0 {
+		t.Error("Status chunks should be > 0")
+	}
+	if len(stat.Quarantined) != 1 || !strings.Contains(stat.Quarantined[0].Repo, "ops-notes") {
+		t.Errorf("Status quarantine = %+v, want one ops-notes entry", stat.Quarantined)
+	}
+
+	// --- Chart: constellations with freshness brightness + occluded star ---
+	chartJSON, err := c.Chart()
+	if err != nil {
+		t.Fatalf("Chart: %v", err)
+	}
+	t.Logf("Chart   -> %s", chartJSON)
+	var chart struct {
+		Constellations []struct {
+			Name  string `json:"name"`
+			Stars []struct {
+				Path        string `json:"path"`
+				Freshness   string `json:"freshness"`
+				Quarantined bool   `json:"quarantined"`
+			} `json:"stars"`
+		} `json:"constellations"`
+		Stars, Providers int
+	}
+	mustJSON(t, chartJSON, &chart)
+
+	var fresh, stale, occluded int
+	for _, con := range chart.Constellations {
+		for _, s := range con.Stars {
+			switch {
+			case s.Quarantined:
+				occluded++
+			case s.Freshness == "fresh":
+				fresh++
+			case s.Freshness == "stale":
+				stale++
+			}
+		}
+	}
+	if fresh == 0 || stale == 0 || occluded == 0 {
+		t.Errorf("Chart should show fresh+stale+occluded stars, got fresh=%d stale=%d occluded=%d", fresh, stale, occluded)
+	}
+}
+
+func mustJSON(t *testing.T, s string, v any) {
+	t.Helper()
+	if err := json.Unmarshal([]byte(s), v); err != nil {
+		t.Fatalf("decode %q: %v", s, err)
+	}
+}
