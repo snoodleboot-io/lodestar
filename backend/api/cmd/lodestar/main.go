@@ -37,10 +37,12 @@ func main() {
 		runEval()
 	case "mcp":
 		runMCP()
+	case "mcp-serve":
+		runMCPServe()
 	case "version":
 		fmt.Println("lodestar 0.0.1-skeleton")
 	default:
-		fmt.Println("usage: lodestar [demo|serve|eval|mcp|version]")
+		fmt.Println("usage: lodestar [demo|serve|eval|mcp|mcp-serve|version]")
 		os.Exit(2)
 	}
 }
@@ -147,6 +149,40 @@ func runMCP() {
 	fmt.Printf("    mcp.ask    calls=%d  mean=%.4fs\n", metrics.Count("mcp.ask"), metrics.MeanSeconds("mcp.ask.latency"))
 }
 
+// runMCPServe runs the real MCP stdio transport (LDS-26): newline-delimited
+// JSON-RPC 2.0 on stdin/stdout, ACL-scoped to the launching identity. All setup
+// logging goes to stderr so stdout carries only the protocol stream.
+func runMCPServe() {
+	ctx := context.Background()
+	identity := envOr("LODESTAR_MCP_IDENTITY", "anonymous")
+
+	var rt model.Runtime = model.NewStub()
+	if url := os.Getenv("LODESTAR_RUNTIME_URL"); url != "" {
+		rt = model.NewHTTP(url, envOr("LODESTAR_MODEL", "bge-m3"))
+	}
+	st := storage.NewMemory()
+	p := provider.NewSample()
+	repos, _ := p.ListRepos(ctx, "acme")
+	if _, err := ingest.Ingest(ctx, p, rt, st, repos); err != nil {
+		log.Fatalf("ingest: %v", err)
+	}
+
+	srv := &mcp.Server{
+		RT: rt, Store: st,
+		Resolve: func(id string) acl.Principal {
+			if id == "alice" {
+				return acl.Principal{ID: "alice", AllowRepos: []string{"github:acme/platform-core"}}
+			}
+			return acl.Anonymous()
+		},
+		Limit: ratelimit.New(60, 0),
+	}
+	fmt.Fprintf(os.Stderr, "lodestar mcp-serve: stdio JSON-RPC ready (identity=%q)\n", identity)
+	if err := srv.ServeStdio(ctx, identity, os.Stdin, os.Stdout); err != nil {
+		log.Fatalf("mcp-serve: %v", err)
+	}
+}
+
 func call(ctx context.Context, srv *mcp.Server, identity, tool, args string) {
 	res, err := srv.Dispatch(ctx, identity, tool, json.RawMessage(args))
 	if err != nil {
@@ -176,7 +212,7 @@ func runEval() {
 	if err != nil {
 		log.Fatalf("eval: %v", err)
 	}
-	fmt.Printf("\nEval @k=%d  ·  mean recall %.2f  ·  hit-rate %.2f\n", rep.K, rep.MeanRecall, rep.HitRate)
+	fmt.Printf("\nEval @k=%d  ·  mean recall %.2f  ·  mean nDCG %.2f  ·  hit-rate %.2f\n", rep.K, rep.MeanRecall, rep.MeanNDCG, rep.HitRate)
 	for _, c := range rep.Cases {
 		mark := "✗"
 		if c.Hit {

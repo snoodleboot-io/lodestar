@@ -31,8 +31,10 @@ func RunConformance(t *testing.T, p provider.Provider, scope string) {
 		t.Fatalf("ListRepos(%q) returned no repos", scope)
 	}
 	for _, r := range repos {
-		if r.Provider != p.Kind() {
-			t.Errorf("repo %s: Provider=%s, want %s", r.Name, r.Provider, p.Kind())
+		// Provider must be set. (A provider may federate more than one source — the
+		// Sample fixture spans github + gitlab — so we don't force Provider==Kind.)
+		if r.Provider == "" {
+			t.Errorf("repo %s: empty Provider", r.Name)
 		}
 		if r.Name == "" {
 			t.Error("repo has empty Name")

@@ -19,6 +19,7 @@ type Candidate struct {
 type ComparisonRow struct {
 	Name       string
 	MeanRecall float64
+	MeanNDCG   float64
 	HitRate    float64
 }
 
@@ -33,7 +34,7 @@ func Compare(ctx context.Context, cands []Candidate, k int, cases []Case) ([]Com
 		if err != nil {
 			return nil, err
 		}
-		rows = append(rows, ComparisonRow{Name: c.Name, MeanRecall: rep.MeanRecall, HitRate: rep.HitRate})
+		rows = append(rows, ComparisonRow{Name: c.Name, MeanRecall: rep.MeanRecall, MeanNDCG: rep.MeanNDCG, HitRate: rep.HitRate})
 	}
 	return rows, nil
 }

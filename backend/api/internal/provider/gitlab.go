@@ -54,10 +54,6 @@ func (g *GitLab) ListRepos(ctx context.Context, group string) ([]core.Repo, erro
 	return out, nil
 }
 
-func (g *GitLab) FetchDocs(context.Context, core.Repo) ([]core.Document, error) {
-	return nil, errCloneNotImpl
-}
-
 func glVis(v string) core.Visibility {
 	switch v {
 	case "public":

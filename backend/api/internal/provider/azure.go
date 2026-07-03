@@ -61,7 +61,3 @@ func (a *AzureDevOps) ListRepos(ctx context.Context, scope string) ([]core.Repo,
 	}
 	return out, nil
 }
-
-func (a *AzureDevOps) FetchDocs(context.Context, core.Repo) ([]core.Document, error) {
-	return nil, errCloneNotImpl
-}

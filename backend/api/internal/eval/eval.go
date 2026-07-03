@@ -5,6 +5,7 @@ package eval
 
 import (
 	"context"
+	"math"
 
 	"github.com/yourorg/lodestar/internal/model"
 	"github.com/yourorg/lodestar/internal/storage"
@@ -20,6 +21,7 @@ type CaseResult struct {
 	Case   Case
 	GotTop []string // repo slugs retrieved, best-first
 	Recall float64  // fraction of WantRepos found in top-k
+	NDCG   float64  // rank-discounted gain vs. the ideal ordering (binary relevance)
 	Hit    bool     // at least one wanted repo retrieved
 }
 
@@ -27,6 +29,7 @@ type Report struct {
 	K          int
 	Cases      []CaseResult
 	MeanRecall float64
+	MeanNDCG   float64
 	HitRate    float64
 }
 
@@ -34,7 +37,7 @@ type Report struct {
 // real query path uses, so the harness measures the real retrieval stack.
 func Run(ctx context.Context, rt model.Runtime, st storage.Store, k int, cases []Case) (Report, error) {
 	rep := Report{K: k}
-	var sumRecall float64
+	var sumRecall, sumNDCG float64
 	var hits int
 	for _, c := range cases {
 		qv, err := rt.Embed(ctx, []string{c.Q})
@@ -68,14 +71,40 @@ func Run(ctx context.Context, rt model.Runtime, st storage.Store, k int, cases [
 		if hit {
 			hits++
 		}
+		nd := ndcg(got, c.WantRepos)
 		sumRecall += recall
-		rep.Cases = append(rep.Cases, CaseResult{Case: c, GotTop: got, Recall: recall, Hit: hit})
+		sumNDCG += nd
+		rep.Cases = append(rep.Cases, CaseResult{Case: c, GotTop: got, Recall: recall, NDCG: nd, Hit: hit})
 	}
 	if n := len(cases); n > 0 {
 		rep.MeanRecall = sumRecall / float64(n)
+		rep.MeanNDCG = sumNDCG / float64(n)
 		rep.HitRate = float64(hits) / float64(n)
 	}
 	return rep, nil
+}
+
+// ndcg is nDCG@k over the deduped repo ranking with binary relevance (a wanted
+// repo scores 1). The ideal ordering places every wanted repo first.
+func ndcg(ranked, want []string) float64 {
+	rel := make(map[string]bool, len(want))
+	for _, w := range want {
+		rel[w] = true
+	}
+	var dcg float64
+	for i, slug := range ranked {
+		if rel[slug] {
+			dcg += 1.0 / math.Log2(float64(i)+2.0)
+		}
+	}
+	var idcg float64
+	for i := 0; i < len(want); i++ {
+		idcg += 1.0 / math.Log2(float64(i)+2.0)
+	}
+	if idcg == 0 {
+		return 0
+	}
+	return dcg / idcg
 }
 
 // Golden is the seed set. Grow it as real docs land — adding a case is one line.
