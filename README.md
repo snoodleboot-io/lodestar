@@ -85,3 +85,7 @@ The Go module path stays `github.com/yourorg/lodestar` regardless of the
 `backend/api/` location — rename to your org before pushing. `make` targets and the
 Dockerfile already point into `backend/api/`, so `make ci`, `make demo`, and
 `make serve` run unchanged from the repo root.
+
+## License
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
