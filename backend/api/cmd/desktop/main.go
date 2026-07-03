@@ -40,13 +40,13 @@ var assets embed.FS
 // reachable from JS at window.go.main.App.<Method>.
 type App struct{ core *deskcore.Core }
 
-func (a *App) startup(ctx context.Context)         { a.core = deskcore.New(ctx) }
-func (a *App) Ask(q string) (string, error)        { return a.core.Ask(q) }
-func (a *App) Catalog() (string, error)            { return a.core.Catalog() }
+func (a *App) startup(ctx context.Context)           { a.core = deskcore.New(ctx) }
+func (a *App) Ask(q string) (string, error)          { return a.core.Ask(q) }
+func (a *App) Catalog() (string, error)              { return a.core.Catalog() }
 func (a *App) Doc(repo, path string) (string, error) { return a.core.Doc(repo, path) }
-func (a *App) Status() (string, error)             { return a.core.Status() }
-func (a *App) Health() (string, error)             { return a.core.Health() }
-func (a *App) Sky() (string, error)                { return a.core.Sky() }
+func (a *App) Status() (string, error)               { return a.core.Status() }
+func (a *App) Health() (string, error)               { return a.core.Health() }
+func (a *App) Sky() (string, error)                  { return a.core.Sky() }
 
 func main() {
 	app := &App{}

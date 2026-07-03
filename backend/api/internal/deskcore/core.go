@@ -271,7 +271,7 @@ func (c *Core) Sky() (string, error) {
 
 	type doc struct {
 		id, repo, repoName, provider, title, path, commit, fresh, content string
-		emb []float32
+		emb                                                               []float32
 	}
 	repoSet := map[string]bool{}
 	for _, r := range repos {
