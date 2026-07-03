@@ -30,11 +30,10 @@ export default function App() {
     }).catch(() => {})
   }, [])
 
-  // The decorative starfield is the background for every screen in stage 1; stage 2
-  // replaces it on Ask with the interactive sky.
+  // Decorative starfield backs the content screens; Ask paints its own live sky.
   return (
     <>
-      <Starfield />
+      {tab !== 'ask' && <Starfield />}
       <div className="topbar">
         <div className="mark"><span className="sigil"><i /></span><span className="wordmark">Lode<em>star</em></span></div>
         <nav className="nav">

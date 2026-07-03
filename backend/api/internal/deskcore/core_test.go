@@ -89,40 +89,47 @@ func TestExerciseEveryScreen(t *testing.T) {
 		t.Errorf("Status quarantine = %+v, want one ops-notes entry", stat.Quarantined)
 	}
 
-	// --- Chart: constellations with freshness brightness + occluded star ---
-	chartJSON, err := c.Chart()
+	// --- Sky: the Ask star chart — stars (brightness=freshness, occluded) + edges ---
+	skyJSON, err := c.Sky()
 	if err != nil {
-		t.Fatalf("Chart: %v", err)
+		t.Fatalf("Sky: %v", err)
 	}
-	t.Logf("Chart   -> %s", chartJSON)
-	var chart struct {
-		Constellations []struct {
-			Name  string `json:"name"`
-			Stars []struct {
-				Path        string `json:"path"`
-				Freshness   string `json:"freshness"`
-				Quarantined bool   `json:"quarantined"`
-			} `json:"stars"`
-		} `json:"constellations"`
-		Stars, Providers int
+	t.Logf("Sky     -> %s", skyJSON)
+	var sky struct {
+		Stars []struct {
+			ID        string `json:"id"`
+			Freshness string `json:"freshness"`
+			Occluded  bool   `json:"occluded"`
+		} `json:"stars"`
+		Edges []struct {
+			From, To, Kind string
+		} `json:"edges"`
 	}
-	mustJSON(t, chartJSON, &chart)
+	mustJSON(t, skyJSON, &sky)
 
 	var fresh, stale, occluded int
-	for _, con := range chart.Constellations {
-		for _, s := range con.Stars {
-			switch {
-			case s.Quarantined:
-				occluded++
-			case s.Freshness == "fresh":
-				fresh++
-			case s.Freshness == "stale":
-				stale++
-			}
+	for _, s := range sky.Stars {
+		switch {
+		case s.Occluded:
+			occluded++
+		case s.Freshness == "fresh":
+			fresh++
+		case s.Freshness == "stale":
+			stale++
 		}
 	}
 	if fresh == 0 || stale == 0 || occluded == 0 {
-		t.Errorf("Chart should show fresh+stale+occluded stars, got fresh=%d stale=%d occluded=%d", fresh, stale, occluded)
+		t.Errorf("Sky should show fresh+stale+occluded stars, got fresh=%d stale=%d occluded=%d", fresh, stale, occluded)
+	}
+	// The graph must have real relations: at least one markdown cross-reference edge.
+	links := 0
+	for _, e := range sky.Edges {
+		if e.Kind == "link" {
+			links++
+		}
+	}
+	if links == 0 {
+		t.Errorf("Sky should have >=1 link edge (cross-reference), got edges=%d", len(sky.Edges))
 	}
 }
 

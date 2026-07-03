@@ -18,5 +18,5 @@ export const api = {
   doc: (repo, path) => call('Doc', repo, path),
   status: () => call('Status'),
   health: () => call('Health'),
-  chart: () => call('Chart'),
+  sky: () => call('Sky'),
 }

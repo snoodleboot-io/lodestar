@@ -28,6 +28,27 @@ func ResolveLinks(md, currentSlug string, known func(slug string) bool) string {
 	})
 }
 
+// LinkTargets returns the (slug, path) of every markdown link in md that points at
+// another charted doc; same-repo links resolve against currentSlug (LDS-23). These
+// are the cross-reference edges of the star chart.
+func LinkTargets(md, currentSlug string, known func(slug string) bool) [][2]string {
+	var out [][2]string
+	for _, m := range mdLink.FindAllStringSubmatch(md, -1) {
+		slug, path, ok := parseCrossRepo(m[2])
+		if !ok {
+			continue
+		}
+		if slug == "" {
+			slug = currentSlug
+		}
+		if !known(slug) {
+			continue
+		}
+		out = append(out, [2]string{slug, path})
+	}
+	return out
+}
+
 // parseCrossRepo recognises "provider:owner/name/path..." and "owner/name/path...".
 func parseCrossRepo(target string) (slug, path string, ok bool) {
 	provRe := regexp.MustCompile(`^([a-z]+):([^/]+)/([^/]+)/(.+\.mdx?)$`)

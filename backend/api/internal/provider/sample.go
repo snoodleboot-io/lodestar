@@ -58,7 +58,8 @@ var platformCore = core.Document{
 		"Callers exchange a workload identity for a short-lived token at startup.\n\n" +
 		"## Rotation policy\n\n" +
 		"Rotation is automatic. To force an early rotation run `brokerctl rotate <service>`.\n\n" +
-		"```sh\n# this hash is not a heading\nbrokerctl rotate billing\n```\n",
+		"```sh\n# this hash is not a heading\nbrokerctl rotate billing\n```\n\n" +
+		"## See also\n\nHow a client consumes the broker: [usage](github:acme/billing-service/docs/USAGE.md).\n",
 }
 
 var billing = core.Document{
@@ -68,5 +69,6 @@ var billing = core.Document{
 	ModifiedAt: tStale,
 	Content: "# Billing client usage\n\n" +
 		"The billing service consumes the auth-broker through its generated client. " +
-		"It calls broker.Token(ctx) on each outbound request and lets the client cache and refresh the token transparently.\n",
+		"It calls broker.Token(ctx) on each outbound request and lets the client cache and refresh the token transparently.\n\n" +
+		"Rotation policy lives in [token rotation](github:acme/platform-core/docs/architecture/tokens.md).\n",
 }

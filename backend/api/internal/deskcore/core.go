@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"strings"
 	"time"
@@ -251,10 +252,11 @@ func (c *Core) Status() (string, error) {
 	return marshal(out)
 }
 
-// Chart powers the star-chart view (LDS-22/46): each repo is a constellation, each
-// doc a star. Brightness encodes freshness (LDS-19); a quarantined doc (LDS-8) is an
-// occluded star — on the chart but never indexed.
-func (c *Core) Chart() (string, error) {
+// Sky returns the whole corpus as an interactive star chart for the Ask screen
+// (LDS-22/46): every doc is a star (size = inbound cross-references, brightness =
+// freshness), joined by edges — real markdown cross-references (LDS-23) and
+// embedding-similarity neighbours. Quarantined docs (LDS-8) are occluded stars.
+func (c *Core) Sky() (string, error) {
 	ls, ok := c.store.(portalStore)
 	if !ok {
 		return "", fmt.Errorf("store has no listing capability")
@@ -266,67 +268,168 @@ func (c *Core) Chart() (string, error) {
 		return "", err
 	}
 
-	type star struct {
-		Path        string `json:"path"`
-		Freshness   string `json:"freshness,omitempty"`
-		Quarantined bool   `json:"quarantined"`
-		Rule        string `json:"rule,omitempty"`
+	type doc struct {
+		id, repo, repoName, provider, title, path, commit, fresh, content string
+		emb []float32
 	}
-	type constellation struct {
-		Slug       string `json:"slug"`
-		Name       string `json:"name"`
-		Provider   string `json:"provider"`
-		Visibility string `json:"visibility"`
-		Stars      []star `json:"stars"`
-	}
-
-	var order []string
-	byslug := map[string]*constellation{}
-	get := func(slug, prov, name, vis string) *constellation {
-		c := byslug[slug]
-		if c == nil {
-			c = &constellation{Slug: slug, Name: name, Provider: prov, Visibility: vis}
-			byslug[slug] = c
-			order = append(order, slug)
-		}
-		return c
-	}
-
-	providers := map[string]bool{}
+	repoSet := map[string]bool{}
 	for _, r := range repos {
-		con := get(r.Slug, r.Provider, r.Name, string(r.Visibility))
-		providers[r.Provider] = true
+		repoSet[r.Slug] = true
+	}
+
+	var docs []doc
+	idset := map[string]bool{}
+	for _, r := range repos {
 		paths, _ := ls.DocPaths(c.ctx, r.Slug, f)
 		for _, p := range paths {
 			chunks, _ := ls.Doc(c.ctx, r.Slug, p, f)
-			var mod time.Time
-			for _, ch := range chunks {
-				if ch.ModifiedAt.After(mod) {
-					mod = ch.ModifiedAt
-				}
+			if len(chunks) == 0 {
+				continue
 			}
-			con.Stars = append(con.Stars, star{Path: p, Freshness: string(freshness.Classify(mod, now))})
+			d := doc{id: r.Slug + "|" + p, repo: r.Slug, repoName: r.Name, provider: r.Provider,
+				path: p, title: docTitle(chunks, p)}
+			var latest time.Time
+			var sum []float32
+			for _, ch := range chunks {
+				d.content += ch.Content + "\n"
+				if ch.ModifiedAt.After(latest) {
+					latest, d.commit = ch.ModifiedAt, ch.Commit
+				}
+				sum = addVec(sum, ch.Embedding)
+			}
+			d.emb = scaleVec(sum, 1/float32(len(chunks)))
+			d.fresh = string(freshness.Classify(latest, now))
+			docs = append(docs, d)
+			idset[d.id] = true
 		}
+	}
+
+	type edge struct {
+		From string `json:"from"`
+		To   string `json:"to"`
+		Kind string `json:"kind"` // "link" | "sim"
+	}
+	var edges []edge
+	pairSeen := map[string]bool{}
+	pairKey := func(a, b string) string {
+		if a < b {
+			return a + "\x00" + b
+		}
+		return b + "\x00" + a
+	}
+	inbound := map[string]int{}
+
+	// link edges — real markdown cross-references (directed source -> target)
+	for _, d := range docs {
+		for _, t := range portal.LinkTargets(d.content, d.repo, func(s string) bool { return repoSet[s] }) {
+			tid := t[0] + "|" + t[1]
+			if !idset[tid] || tid == d.id {
+				continue
+			}
+			edges = append(edges, edge{From: d.id, To: tid, Kind: "link"})
+			inbound[tid]++
+			pairSeen[pairKey(d.id, tid)] = true
+		}
+	}
+	// similarity edges — each doc's nearest embedding neighbour above a floor
+	for i := range docs {
+		best, bestSim := -1, 0.35
+		for j := range docs {
+			if i == j {
+				continue
+			}
+			if s := cosine(docs[i].emb, docs[j].emb); s > bestSim {
+				best, bestSim = j, s
+			}
+		}
+		if best >= 0 {
+			k := pairKey(docs[i].id, docs[best].id)
+			if !pairSeen[k] {
+				pairSeen[k] = true
+				edges = append(edges, edge{From: docs[i].id, To: docs[best].id, Kind: "sim"})
+			}
+		}
+	}
+
+	type star struct {
+		ID        string `json:"id"`
+		Repo      string `json:"repo"`
+		RepoName  string `json:"repoName"`
+		Provider  string `json:"provider"`
+		Title     string `json:"title"`
+		Path      string `json:"path"`
+		Commit    string `json:"commit"`
+		Mag       int    `json:"mag"`
+		Freshness string `json:"freshness,omitempty"`
+		Occluded  bool   `json:"occluded"`
+		Rule      string `json:"rule,omitempty"`
+	}
+	providers := map[string]bool{}
+	stars := make([]star, 0, len(docs)+len(c.report.Quarantined))
+	for _, d := range docs {
+		providers[d.provider] = true
+		stars = append(stars, star{ID: d.id, Repo: d.repo, RepoName: d.repoName, Provider: d.provider,
+			Title: d.title, Path: d.path, Commit: d.commit, Mag: inbound[d.id] + 1, Freshness: d.fresh})
 	}
 	for _, q := range c.report.Quarantined {
 		prov, name := parseSlug(q.Repo)
-		con := get(q.Repo, prov, name, "")
 		providers[prov] = true
-		con.Stars = append(con.Stars, star{Path: q.Path, Quarantined: true, Rule: q.Rule})
-	}
-
-	stars := 0
-	cons := make([]constellation, 0, len(order))
-	for _, s := range order {
-		cons = append(cons, *byslug[s])
-		stars += len(byslug[s].Stars)
+		stars = append(stars, star{ID: q.Repo + "|" + q.Path, Repo: q.Repo, RepoName: name, Provider: prov,
+			Title: docTitle(nil, q.Path), Path: q.Path, Mag: 1, Occluded: true, Rule: q.Rule})
 	}
 	out := struct {
-		Constellations []constellation `json:"constellations"`
-		Providers      int             `json:"providers"`
-		Stars          int             `json:"stars"`
-	}{Constellations: cons, Providers: len(providers), Stars: stars}
+		Stars     []star `json:"stars"`
+		Edges     []edge `json:"edges"`
+		Providers int    `json:"providers"`
+	}{Stars: stars, Edges: edges, Providers: len(providers)}
 	return marshal(out)
+}
+
+func docTitle(chunks []core.Chunk, path string) string {
+	if len(chunks) > 0 && len(chunks[0].HeadingPath) > 0 {
+		return chunks[0].HeadingPath[len(chunks[0].HeadingPath)-1]
+	}
+	base := path
+	if i := strings.LastIndexByte(base, '/'); i >= 0 {
+		base = base[i+1:]
+	}
+	return strings.TrimSuffix(strings.TrimSuffix(base, ".mdx"), ".md")
+}
+
+func addVec(a, b []float32) []float32 {
+	if a == nil {
+		a = make([]float32, len(b))
+	}
+	for i := range b {
+		if i < len(a) {
+			a[i] += b[i]
+		}
+	}
+	return a
+}
+
+func scaleVec(a []float32, s float32) []float32 {
+	for i := range a {
+		a[i] *= s
+	}
+	return a
+}
+
+func cosine(a, b []float32) float64 {
+	n := len(a)
+	if len(b) < n {
+		n = len(b)
+	}
+	var dot, na, nb float64
+	for i := 0; i < n; i++ {
+		dot += float64(a[i]) * float64(b[i])
+		na += float64(a[i]) * float64(a[i])
+		nb += float64(b[i]) * float64(b[i])
+	}
+	if na == 0 || nb == 0 {
+		return 0
+	}
+	return dot / (math.Sqrt(na) * math.Sqrt(nb))
 }
 
 // parseSlug splits a repo slug ("github:acme/ops-notes") into provider and name.

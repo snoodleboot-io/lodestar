@@ -179,3 +179,38 @@ h1.title { font-family:var(--fd); font-weight:500; font-size:30px; line-height:1
 .cite .nm { font-family:var(--fd); font-size:14px; }
 .cite .pth { font-family:var(--fm); font-size:11px; color:var(--haze); margin-top:2px; }
 .stagenote { position:fixed; left:24px; bottom:22px; z-index:30; font-family:var(--fm); font-size:10.5px; color:var(--haze); opacity:.8; max-width:320px; }
+
+/* ---- Ask interactive sky (stage 2) ---- */
+.asksky { position:fixed; inset:0; z-index:1; width:100%; height:100%; cursor:grab; }
+.asksky:active { cursor:grabbing; }
+.edge { fill:none; }
+.edge.link { stroke:var(--line-key); stroke-width:1.1; }
+.edge.sim { stroke:var(--cross); stroke-width:1; stroke-dasharray:3 5; }
+.constline { fill:none; stroke:var(--line); stroke-width:.8; }
+.conlabel { fill:var(--astral-dim); font-family:var(--fd); font-size:15px; font-style:italic; fill-opacity:.7; }
+.starnode { transition:opacity .35s; }
+.halo.norm { fill:var(--astral); fill-opacity:.06; }
+.halo.lode { fill:var(--gold-soft); fill-opacity:.18; }
+.halo.drift { fill:var(--drift); fill-opacity:.08; }
+.starc.norm { fill:var(--astral); }
+.starc.lode { fill:var(--gold-soft); filter:drop-shadow(0 0 4px var(--gold)); }
+.starc.drift { fill:var(--drift); }
+.starc.occ { fill:none; stroke:var(--drift); stroke-width:1.3; stroke-dasharray:2 2; opacity:.6; }
+.pulse { fill:none; stroke:var(--gold); stroke-width:1.5; animation:pulse 1.1s ease-out; }
+@keyframes pulse { from { r:4; stroke-opacity:.9; } to { r:28; stroke-opacity:0; } }
+.sightline { stroke:rgba(245,203,97,.6); stroke-width:1.3; stroke-linecap:round; animation:slfade .5s ease forwards; }
+@keyframes slfade { from { stroke-opacity:0; } to { stroke-opacity:.7; } }
+.observer circle { fill:none; stroke:var(--gold); stroke-width:1.3; stroke-opacity:.8; }
+.observer .dot { fill:var(--gold); }
+.observer text { fill:var(--haze); font-family:var(--fm); font-size:9.5px; letter-spacing:2px; }
+
+.legend { position:fixed; left:24px; bottom:22px; z-index:30; display:flex; flex-direction:column; gap:8px;
+  font-family:var(--fm); font-size:10.5px; color:var(--haze); }
+.legend .row { display:flex; align-items:center; gap:9px; }
+.legend .dotk { width:9px; height:9px; border-radius:50%; flex:0 0 auto; }
+.legend .dotk.lode { background:var(--gold-soft); box-shadow:0 0 8px 1px var(--gold); }
+.legend .dotk.norm { background:var(--astral); }
+.legend .dotk.drift { background:var(--drift); }
+.legend .k { display:inline-block; width:20px; border-top:1px solid var(--line-key); flex:0 0 auto; }
+.legend .k.sim { border-top:1px dashed var(--cross); }
+.legend .hint { color:var(--haze-dim); }

@@ -46,7 +46,7 @@ func (a *App) Catalog() (string, error)            { return a.core.Catalog() }
 func (a *App) Doc(repo, path string) (string, error) { return a.core.Doc(repo, path) }
 func (a *App) Status() (string, error)             { return a.core.Status() }
 func (a *App) Health() (string, error)             { return a.core.Health() }
-func (a *App) Chart() (string, error)              { return a.core.Chart() }
+func (a *App) Sky() (string, error)                { return a.core.Sky() }
 
 func main() {
 	app := &App{}
