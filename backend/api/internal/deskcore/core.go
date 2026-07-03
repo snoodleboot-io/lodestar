@@ -55,7 +55,8 @@ func New(ctx context.Context) *Core {
 	return &Core{
 		ctx: ctx, rt: rt, store: st, report: rep,
 		principal: acl.Principal{ID: "desktop", AllowRepos: []string{
-			"github:acme/platform-core", "github:acme/billing-service",
+			"github:acme/platform-core", "github:acme/billing-service", "github:acme/design-system",
+			"github:acme/ops-notes", "gitlab:acme-infra/runbooks", "gitlab:acme-infra/terraform-modules",
 		}},
 	}
 }

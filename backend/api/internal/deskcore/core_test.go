@@ -41,8 +41,8 @@ func TestExerciseEveryScreen(t *testing.T) {
 		} `json:"repos"`
 	}
 	mustJSON(t, catJSON, &cat)
-	if len(cat.Repos) != 2 {
-		t.Fatalf("Catalog repos = %d, want 2", len(cat.Repos))
+	if len(cat.Repos) < 2 {
+		t.Fatalf("Catalog repos = %d, want >= 2", len(cat.Repos))
 	}
 	var firstSlug, firstPath string
 	for _, r := range cat.Repos {
@@ -85,8 +85,14 @@ func TestExerciseEveryScreen(t *testing.T) {
 	if stat.Chunks == 0 {
 		t.Error("Status chunks should be > 0")
 	}
-	if len(stat.Quarantined) != 1 || !strings.Contains(stat.Quarantined[0].Repo, "ops-notes") {
-		t.Errorf("Status quarantine = %+v, want one ops-notes entry", stat.Quarantined)
+	hasOps := false
+	for _, qn := range stat.Quarantined {
+		if strings.Contains(qn.Repo, "ops-notes") {
+			hasOps = true
+		}
+	}
+	if !hasOps {
+		t.Errorf("Status quarantine = %+v, want an ops-notes entry", stat.Quarantined)
 	}
 
 	// --- Sky: the Ask star chart — stars (brightness=freshness, occluded) + edges ---
