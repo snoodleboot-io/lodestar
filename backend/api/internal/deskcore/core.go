@@ -132,13 +132,100 @@ func (c *Core) Doc(repo, path string) (string, error) {
 	out := struct {
 		Repo     string    `json:"repo"`
 		Path     string    `json:"path"`
+		Commit   string    `json:"commit"`
+		Updated  int64     `json:"updated"` // unix seconds of the newest chunk
 		Sections []section `json:"sections"`
 	}{Repo: repo, Path: path}
+	var latest time.Time
 	for _, ch := range chunks {
+		if ch.ModifiedAt.After(latest) {
+			latest, out.Commit = ch.ModifiedAt, ch.Commit
+		}
 		out.Sections = append(out.Sections, section{
 			Heading: ch.HeadingPath,
 			Content: portal.ResolveLinks(ch.Content, repo, func(s string) bool { return known[s] }),
 		})
+	}
+	if !latest.IsZero() {
+		out.Updated = latest.Unix()
+	}
+	return marshal(out)
+}
+
+// Health powers the Index "sky health" screen (LDS-25): KPIs, per-constellation
+// freshness, and the occluded (quarantined) docs.
+func (c *Core) Health() (string, error) {
+	ls, ok := c.store.(portalStore)
+	if !ok {
+		return "", fmt.Errorf("store has no listing capability")
+	}
+	now := time.Now()
+	f := c.principal.Filter()
+	repos, err := ls.Repos(c.ctx, f)
+	if err != nil {
+		return "", err
+	}
+
+	type health struct {
+		Name      string `json:"name"`
+		Commit    string `json:"commit"`
+		Freshness string `json:"freshness"`
+		AgeDays   int    `json:"ageDays"`
+		Docs      int    `json:"docs"`
+	}
+	type quarantine struct {
+		Repo string `json:"repo"`
+		Path string `json:"path"`
+		Rule string `json:"rule"`
+	}
+	out := struct {
+		Stars          int          `json:"stars"`
+		Constellations int          `json:"constellations"`
+		Providers      int          `json:"providers"`
+		FreshPct       int          `json:"freshPct"`
+		Health         []health     `json:"health"`
+		Quarantined    []quarantine `json:"quarantined"`
+	}{}
+
+	providers := map[string]bool{}
+	totalDocs, freshDocs := 0, 0
+	for _, r := range repos {
+		providers[r.Provider] = true
+		paths, _ := ls.DocPaths(c.ctx, r.Slug, f)
+		var latest time.Time
+		commit := ""
+		for _, p := range paths {
+			chunks, _ := ls.Doc(c.ctx, r.Slug, p, f)
+			var mod time.Time
+			for _, ch := range chunks {
+				if ch.ModifiedAt.After(mod) {
+					mod, commit = ch.ModifiedAt, ch.Commit
+				}
+			}
+			if mod.After(latest) {
+				latest = mod
+			}
+			totalDocs++
+			if freshness.Classify(mod, now) == freshness.Fresh {
+				freshDocs++
+			}
+		}
+		out.Health = append(out.Health, health{
+			Name:      r.Name,
+			Commit:    commit,
+			Freshness: string(freshness.Classify(latest, now)),
+			AgeDays:   int(now.Sub(latest).Hours() / 24),
+			Docs:      len(paths),
+		})
+	}
+	out.Stars = totalDocs
+	out.Constellations = len(repos)
+	out.Providers = len(providers)
+	if totalDocs > 0 {
+		out.FreshPct = freshDocs * 100 / totalDocs
+	}
+	for _, q := range c.report.Quarantined {
+		out.Quarantined = append(out.Quarantined, quarantine{Repo: q.Repo, Path: q.Path, Rule: q.Rule})
 	}
 	return marshal(out)
 }
