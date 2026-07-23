@@ -19,7 +19,7 @@ make serve     # GET /healthz, POST /query {"q":"..."}
 make ci        # build + vet + fmt-check + test
 ```
 
-Container (LDS-39): `docker build -t lodestar:dev .` then `docker run -p 8080:8080 lodestar:dev`. The skeleton is pure-Go so the image is a static binary on a distroless base; see the note in `Dockerfile` for the CGO switch once sqlite-vec lands. Access-control design is in `planning/adr/0014-acl-permission-model.md`.
+Container (LDS-39): `docker build -t lodestar:dev .` then `docker run -p 8080:8080 lodestar:dev`. The default build is pure-Go so the image is a static binary on a distroless base; see the note in `Dockerfile` for the CGO switch for sqlite-vec. Architecture decisions and design documents live in the Linear team `lodestar` (one project per ADR).
 
 ## Optional backends (written, build-verify on a real machine)
 
@@ -63,7 +63,8 @@ Sources:
 
 The repo is a monorepo (see `.prompticorn/.prompticorn.yaml`): the Go backend lives
 under `backend/api/`, the frontend under `frontend/ui/`. Repo-wide concerns
-(`deploy/`, `planning/`, `docs/`, CI, container files) stay at the root.
+(`deploy/`, `docs/`, CI, container files) stay at the root. Planning lives in
+Linear (team `lodestar`), not in the repo.
 
 ```
 backend/api/                     Go module (module path: github.com/yourorg/lodestar)
@@ -78,7 +79,6 @@ backend/api/                     Go module (module path: github.com/yourorg/lode
   internal/query/                retrieve → answer
 frontend/ui/                     web UI / PWA (ask, portal, index screens)
 deploy/                          Docker, compose, Helm
-planning/lanes/                  per-lane agent briefs (parallel build, not user-facing)
 ```
 
 The Go module path stays `github.com/yourorg/lodestar` regardless of the
