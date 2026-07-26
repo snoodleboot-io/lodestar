@@ -5,7 +5,8 @@
 #   scripts/dev.sh [desktop|serve|demo|eval|mcp|build]
 #
 #   desktop  (default)  build the React UI + the Wails app and run it
-#   serve               run the HTTP backend (/healthz, /query) on :8080
+#   web                 build the UI, embed it, serve UI + API on :8080 (browser)
+#   serve               run the HTTP backend (API only) on :8080
 #   demo                run the offline end-to-end demo
 #   eval                run the retrieval eval harness
 #   mcp                 run the MCP stdio server (JSON-RPC on stdin/stdout)
@@ -73,8 +74,20 @@ case "$cmd" in
     run_clean "$DESKTOP_BIN"
     ;;
   serve)
-    log "HTTP backend on http://localhost:8080  (GET /healthz, POST /query)"
+    log "HTTP backend on http://localhost:8080  (API only; use 'web' for the UI)"
     exec go -C "$API" run ./cmd/lodestar serve
+    ;;
+  web)
+    # Same UI as the desktop app, in the browser: build the frontend, embed it, and
+    # serve it + the /api endpoints from one binary (LDS-55).
+    build_frontend
+    log "embedding UI → internal/webui/dist"
+    rm -rf "$API/internal/webui/dist"
+    cp -r "$API/cmd/desktop/frontend/dist" "$API/internal/webui/dist"
+    log "building serve binary (-tags webui)"
+    ( cd "$API" && go build -tags webui -o lodestar-web ./cmd/lodestar )
+    log "http://localhost:8080  —  star-chart UI + API"
+    exec "$API/lodestar-web" serve
     ;;
   demo) exec go -C "$API" run ./cmd/lodestar demo ;;
   eval) exec go -C "$API" run ./cmd/lodestar eval ;;
@@ -84,5 +97,5 @@ case "$cmd" in
     ( cd "$API" && go build ./... )
     log "built: $DESKTOP_BIN  (+ default packages)"
     ;;
-  *) die "unknown command: $cmd  (desktop|serve|demo|eval|mcp|build)" ;;
+  *) die "unknown command: $cmd  (desktop|web|serve|demo|eval|mcp|build)" ;;
 esac

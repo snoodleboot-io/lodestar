@@ -6,12 +6,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
 
 	"github.com/yourorg/lodestar/internal/acl"
 	"github.com/yourorg/lodestar/internal/core"
+	"github.com/yourorg/lodestar/internal/deskcore"
 	"github.com/yourorg/lodestar/internal/eval"
 	"github.com/yourorg/lodestar/internal/ingest"
 	"github.com/yourorg/lodestar/internal/mcp"
@@ -21,6 +23,7 @@ import (
 	"github.com/yourorg/lodestar/internal/query"
 	"github.com/yourorg/lodestar/internal/ratelimit"
 	"github.com/yourorg/lodestar/internal/storage"
+	"github.com/yourorg/lodestar/internal/webui"
 )
 
 func main() {
@@ -231,29 +234,60 @@ func envOr(k, def string) string {
 
 func runServe() {
 	ctx := context.Background()
-	rt, st, _ := buildIndex(ctx)
+	// Reuse the desktop data layer so the web and desktop UIs share one code path
+	// (LDS-55) — the same Ask/Catalog/Doc/Status/Health/Sky methods, ACL-scoped.
+	c := deskcore.New(ctx)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
-	mux.HandleFunc("/query", func(w http.ResponseWriter, r *http.Request) {
-		var body struct {
-			Q string `json:"q"`
-		}
-		_ = json.NewDecoder(r.Body).Decode(&body)
-		ans, err := query.Answer(ctx, body.Q, rt, st, storage.Filter{})
+
+	writeJSON := func(w http.ResponseWriter, s string, err error) {
 		if err != nil {
-			http.Error(w, err.Error(), 500)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		out := map[string]any{"grounded": ans.Grounded, "answer": ans.Text}
-		var cites []string
-		for _, c := range ans.Citations {
-			cites = append(cites, c.Cite())
-		}
-		out["citations"] = cites
-		_ = json.NewEncoder(w).Encode(out)
+		_, _ = io.WriteString(w, s)
+	}
+	get := func(path string, fn func() (string, error)) {
+		mux.HandleFunc(path, func(w http.ResponseWriter, _ *http.Request) {
+			s, err := fn()
+			writeJSON(w, s, err)
+		})
+	}
+	get("/api/catalog", c.Catalog)
+	get("/api/status", c.Status)
+	get("/api/health", c.Health)
+	get("/api/sky", c.Sky)
+	mux.HandleFunc("/api/doc", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		s, err := c.Doc(q.Get("repo"), q.Get("path"))
+		writeJSON(w, s, err)
 	})
+	ask := func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Q     string `json:"q"`
+			Query string `json:"query"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		q := body.Q
+		if q == "" {
+			q = body.Query
+		}
+		s, err := c.Ask(q)
+		writeJSON(w, s, err)
+	}
+	mux.HandleFunc("/api/ask", ask)
+	mux.HandleFunc("/query", ask) // back-compat alias
+
+	// Serve the embedded SPA when built with -tags webui; API-only otherwise.
+	surface := "API only (build with -tags webui to embed the UI)"
+	if h := webui.Handler(); h != nil {
+		mux.Handle("/", h)
+		surface = "UI + API"
+	}
+
 	addr := ":8080"
-	fmt.Printf("listening on %s  (GET /healthz, POST /query {\"q\":\"...\"})\n", addr)
+	fmt.Printf("listening on %s  —  %s\n", addr, surface)
 	log.Fatal(http.ListenAndServe(addr, mux))
 }

@@ -21,6 +21,14 @@ docker-run:   ; docker run --rm -p 8080:8080 lodestar:dev
 
 compose: ; docker compose up --build
 
+.PHONY: web
+# Dual-target UI (LDS-55): build the frontend, embed it, serve UI + API on :8080.
+web:
+	cd $(API)/cmd/desktop/frontend && npm install && npm run build
+	rm -rf $(API)/internal/webui/dist && cp -r $(API)/cmd/desktop/frontend/dist $(API)/internal/webui/dist
+	cd $(API) && go build -tags webui -o lodestar-web ./cmd/lodestar
+	@echo "run: $(API)/lodestar-web serve   → http://localhost:8080"
+
 mcp: ; $(GO) -C $(API) run ./cmd/lodestar mcp
 
 .PHONY: desktop

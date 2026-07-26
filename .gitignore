@@ -9,3 +9,6 @@ backend/api/lodestar-desktop
 # Wails / frontend build output (LDS-42)
 backend/api/cmd/desktop/frontend/dist/
 node_modules/
+
+# webui embed target (LDS-55) — built, not committed
+backend/api/internal/webui/dist/
