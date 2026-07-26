@@ -26,10 +26,11 @@ targets which already `cd` there. Package paths below are relative to `backend/a
 - `internal/model/model.go` — `Runtime` (model-runtime seam, ADR-004).
 Build against these interfaces; swap implementations freely behind them.
 
-## Lanes (parallel build)
-Each lane owns specific packages and builds against the frozen seams. Pick up the
-brief for your lane in `planning/lanes/` before writing code. Respect the
-"do not touch" boundaries — they are how parallel work merges cleanly.
+## Planning lives in Linear
+All planning — ADR projects, design documents, backlog, milestones — lives in the
+Linear team `lodestar` (key `LDS`); the repo carries code only. Each ADR is a
+Linear project with a partnered design document. Build against the frozen seams
+and file work as Linear issues under the matching ADR project.
 
 ## What is intentionally stubbed
 The model runtime, the storage backend, and the GitHub provider are stubs. They
